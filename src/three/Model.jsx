@@ -1,11 +1,13 @@
 import { useGLTF, useTexture } from '@react-three/drei'
-import { useMemo, useEffect, useRef } from 'react'
+import { useMemo, useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { byId } from '../data/flowers.js'
 import { golden, random } from '../engine/placement.js'
+import { bend, TOP } from '../engine/physics.js'
 import { arrival, floor, girth, pose, stemPoints } from '../engine/stems.js'
-import { mount, tag, wrapping } from '../engine/wrapping.js'
+import { mount, tag, wall, wrapping } from '../engine/wrapping.js'
+import { hang, loosen } from './ribbon.js'
 import {
   maps,
   object,
@@ -21,7 +23,7 @@ const role = (mesh) => mesh.material.name.split('.')[0]
 export function useBotanical() {
   return useTexture(maps, upright)
 }
-function Head({ f, s, selected, low, mode, progress }) {
+function Head({ f, s, selected, low, mode, progress, sim }) {
   const { scene } = useGLTF(low ? f.lod : f.model, false, true),
     tex = useBotanical()
   const ob = useMemo(() => {
@@ -46,6 +48,11 @@ function Head({ f, s, selected, low, mode, progress }) {
     })
     return copy
   }, [scene, s.color, s.variation, selected, low, tex, f])
+  const petals = useMemo(() => {
+    const list = []
+    ob.traverse((m) => m.morphTargetInfluences && list.push(m))
+    return list
+  }, [ob])
   const previous = useMemo(() => ({ current: null }), [ob]),
     rest = s.stage === 'Bud' ? 0.96 : s.stage === 'Opening' ? 0.46 : 0
   useFrame(() => {
@@ -53,11 +60,11 @@ function Head({ f, s, selected, low, mode, progress }) {
     if (mode === 'hero' && !calm())
       v = 0.07 * (1 + Math.sin(performance.now() * 0.00045 + s.variation * 2))
     if (mode === 'macro') v = 0.64 * (1 - T.MathUtils.smoothstep(progress.current, 0.04, 0.72))
+    // Petals close and open a little as the bloom is shaken.
+    v += (sim.heads.get(s.id)?.flex || 0) * (1 - 0.6 * v)
     if (previous.current === v) return
     previous.current = v
-    ob.traverse((m) => {
-      if (m.morphTargetInfluences) m.morphTargetInfluences[0] = v
-    })
+    for (const m of petals) m.morphTargetInfluences[0] = v
   })
   return <primitive object={ob} dispose={null} />
 }
@@ -74,8 +81,20 @@ function shoot(s, index, low, foot) {
   }
   g.setAttribute('color', new T.BufferAttribute(color, 3))
   g.setAttribute('uv1', new T.BufferAttribute(part, 2))
+  // One shape per direction, each a full metre of movement at the bloom and none at the tie.
+  g.morphTargetsRelative = true
+  g.morphAttributes.position = [0, 1, 2].map((axis) => {
+    const list = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) {
+      const y = g.attributes.position.getY(i)
+      list[i * 3 + axis] = bend(Math.min(1, y / Math.max(0.05, s.position[1])))
+    }
+    return new T.BufferAttribute(list, 3)
+  })
   return g
 }
+const tilt = new T.Quaternion(),
+  angles = new T.Euler()
 export function Branch({
   s,
   index,
@@ -88,21 +107,27 @@ export function Branch({
   motion,
   locked,
   wrap,
+  sim,
 }) {
   const f = byId[s.flower],
     ref = useRef(),
     head = useRef(),
-    age = useRef(0),
+    rod = useRef(),
+    // Stems that are there when the view opens are already in the bouquet. Later ones drop in.
+    age = useRef(sim.opened ? 0 : 1),
+    last = useRef(1),
     tex = useBotanical()
-  const current = useRef(new T.Vector3(...s.position))
-  const target = useMemo(() => new T.Vector3(...s.position), [...s.position])
   const low = quality === 'Low' || quality === 'Medium',
     foot = floor(wrap)
   const tube = useMemo(
     () => shoot(s, index, low, foot),
     [...s.position, ...s.rotation, s.variation, s.flower, index, low, foot],
   )
-  useEffect(() => () => tube.dispose(), [tube])
+  const held = useMemo(() => new T.Quaternion().setFromEuler(pose(s)), [...s.rotation, s.variation])
+  useLayoutEffect(() => {
+    rod.current.updateMorphTargets()
+    return () => tube.dispose()
+  }, [tube])
   useFrame(({ invalidate }, dt) => {
     if (!ref.current || !head.current) return
     const p = progress?.current || 0
@@ -110,21 +135,40 @@ export function Branch({
     let n = motion ? clamp(age.current / 0.69) : 1
     if (mode === 'assembly') n = clamp((p - arrival(index, s.flower)) / 0.095)
     const t = (1 - n) ** 3 - 0.031 * Math.sin(n * Math.PI * 3) * Math.sin(n * Math.PI)
-    if (!motion || s.manual) current.current.copy(target)
-    current.current.lerp(target, 1 - Math.exp(-dt * 11))
-    if (current.current.distanceToSquared(target) > 1e-8) invalidate()
+    if (n < 1) sim.fresh = 2
+    // The others make room as it comes in.
+    if (n > 0.6 && last.current <= 0.6) sim.land(s.id)
+    last.current = n
     ref.current.visible = n > 0
-    ref.current.position
-      .set(t * Math.sin(index * golden) * 0.34, t * 0.42, t * 0.13)
-      .add(current.current)
-      .sub(target)
+    // On the home page stems gather from all around. In a finished bouquet a new one slides down
+    // along its own line, so it passes through the opening and never through the paper.
+    const from = ref.current.position
+    if (mode === 'assembly') from.set(Math.sin(index * golden) * 0.34, 0.42, 0.13)
+    else from.set(s.position[0], s.position[1], s.position[2]).setLength(0.4)
+    from.multiplyScalar(t)
     ref.current.scale.setScalar(0.001 + 0.999 * clamp(n * 3))
     head.current.scale.setScalar(s.scale * (selected ? 1.04 : 1))
+    const h = sim.heads.get(s.id),
+      [x, y, z] = s.position
+    if (h) {
+      h.in = n
+      h.ax = from.x
+      h.ay = from.y
+      h.az = from.z
+      head.current.position.set(x + h.dx, y + h.dy, z + h.dz)
+      head.current.quaternion.copy(held)
+      if (h.tx || h.tz)
+        head.current.quaternion.premultiply(tilt.setFromEuler(angles.set(h.tx, 0, h.tz)))
+      const bent = rod.current.morphTargetInfluences
+      bent[0] = h.dx
+      bent[1] = h.dy
+      bent[2] = h.dz
+    }
     if (n < 1 && mode !== 'assembly') invalidate()
   })
   return (
     <group ref={ref}>
-      <mesh geometry={tube} material={stemMaterial(tex)} castShadow receiveShadow />
+      <mesh ref={rod} geometry={tube} material={stemMaterial(tex)} castShadow receiveShadow />
       <group
         position={s.position}
         rotation={pose(s)}
@@ -134,55 +178,62 @@ export function Branch({
             ? (e) => {
                 e.stopPropagation()
                 onPick(s.id)
+                sim.touch(s.id)
                 if (locked) onDrag(e, s)
               }
             : undefined
         }
       >
-        <Head f={f} s={s} selected={selected} low={low} mode={mode} progress={progress} />
+        <Head f={f} s={s} selected={selected} low={low} mode={mode} progress={progress} sim={sim} />
       </group>
     </group>
   )
 }
-function Sheets({ d, low, mode, progress }) {
+function Sheets({ d, low, mode, progress, sim }) {
   const tex = useTexture(paperMaps(d.wrap)),
-    before = useRef(null),
+    shown = useRef(null),
     age = useRef(1),
     { invalidate } = useThree()
   const cut = useMemo(() => wrapping(d, low ? 0.72 : 1), [d.stems, d.wrap, low])
-  const layers = useMemo(() => {
-    // Refit gently: the last shape becomes a morph target that fades out.
-    const from =
-      mode !== 'assembly' && before.current?.length === cut.position.length
-        ? before.current
-        : cut.folded
-    age.current = mode !== 'assembly' && from !== cut.folded ? 0 : 1
-    before.current = cut.position
-    const whole = new T.BufferGeometry()
-    whole.setAttribute('position', new T.Float32BufferAttribute(cut.position, 3))
-    whole.setIndex(cut.index)
-    whole.computeVertexNormals()
-    const shared = {
-      position: whole.attributes.position,
-      normal: whole.attributes.normal,
-      uv: new T.Float32BufferAttribute(cut.uv, 2),
-      uv1: new T.Float32BufferAttribute(
-        new Float32Array((cut.position.length / 3) * 2).fill(0.5),
-        2,
-      ),
-      color: new T.Float32BufferAttribute(cut.color, 3),
+  const sheet = useMemo(() => {
+    // Refit gently: the shape on screen becomes a morph target that fades out.
+    const grows = mode !== 'assembly' && shown.current?.length === cut.position.length,
+      from = grows ? shown.current : cut.folded
+    const g = new T.BufferGeometry(),
+      n = cut.position.length / 3
+    g.setAttribute('position', new T.Float32BufferAttribute(cut.position, 3))
+    g.setIndex(cut.index)
+    g.computeVertexNormals()
+    g.setAttribute('uv', new T.Float32BufferAttribute(cut.uv, 2))
+    g.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array(n * 2).fill(0.5), 2))
+    g.setAttribute('color', new T.Float32BufferAttribute(cut.color, 3))
+    // Targets: the last shape, a lean to each side and two ripples that run round the rim.
+    const shapes = Array.from({ length: 5 }, () => new Float32Array(n * 3))
+    for (let i = 0; i < n * 3; i += 3) {
+      const [x, y, z] = [cut.position[i], cut.position[i + 1], cut.position[i + 2]],
+        lean = bend(y / TOP),
+        free = T.MathUtils.smoothstep(y, 0.09, 0.3) ** 1.5,
+        r = Math.hypot(x, z),
+        a = Math.atan2(z, x)
+      for (let c = 0; c < 3; c++) shapes[0][i + c] = from[i + c] - cut.position[i + c]
+      shapes[1][i] = shapes[2][i + 2] = lean
+      for (const [k, wave] of [Math.cos(3 * a), Math.sin(3 * a)].entries()) {
+        shapes[3 + k][i] = (x / r) * wave * free
+        shapes[3 + k][i + 2] = (z / r) * wave * free
+      }
     }
-    const morph = new T.Float32BufferAttribute(from, 3)
-    return cut.groups.map(({ start, count, tone }) => {
-      const g = new T.BufferGeometry()
-      Object.entries(shared).forEach(([k, a]) => g.setAttribute(k, a))
-      g.morphAttributes.position = [morph]
-      g.setIndex(cut.index.slice(start, start + count))
-      g.computeBoundingSphere()
-      return { g, tone }
-    })
+    g.morphTargetsRelative = true
+    g.morphAttributes.position = shapes.map((list) => new T.BufferAttribute(list, 3))
+    cut.groups.forEach(({ start, count }, i) => g.addGroup(start, count, i))
+    g.userData.grows = grows
+    return g
   }, [cut, mode])
-  useEffect(() => () => layers.forEach(({ g }) => g.dispose()), [layers])
+  useLayoutEffect(() => {
+    // Only once the new sheet is really on screen. A render can be thrown away while models load.
+    age.current = sheet.userData.grows ? 0 : 1
+    shown.current = cut.position
+    return () => sheet.dispose()
+  }, [sheet])
   const root = useRef()
   useFrame((_, dt) => {
     let v = 0
@@ -192,22 +243,24 @@ function Sheets({ d, low, mode, progress }) {
       v = (1 - age.current) ** 3
       invalidate()
     }
-    for (const m of root.current.children)
-      if (m.morphTargetInfluences) m.morphTargetInfluences[0] = v
+    if (v) sim.fresh = 2
+    const shape = root.current.morphTargetInfluences
+    shape[0] = v
+    shape[1] = sim.bx
+    shape[2] = sim.bz
+    shape[3] = sim.ripple[0]
+    shape[4] = sim.ripple[1]
   })
   return (
-    <group ref={root}>
-      {layers.map(({ g, tone }) => (
-        <mesh
-          key={g.uuid}
-          args={[g]}
-          material={paper(d.wrap, d.wrapColor, tone, tex)}
-          castShadow={d.wrap !== 3}
-          receiveShadow={d.wrap !== 3}
-          renderOrder={d.wrap === 3 ? 2 : 0}
-        />
-      ))}
-    </group>
+    <mesh
+      ref={root}
+      key={sheet.uuid}
+      args={[sheet]}
+      material={cut.groups.map(({ tone }) => paper(d.wrap, d.wrapColor, tone, tex))}
+      castShadow={d.wrap !== 3}
+      receiveShadow={d.wrap !== 3}
+      renderOrder={d.wrap === 3 ? 2 : 0}
+    />
   )
 }
 // Opens a ribbon loop to a new radius without making the ribbon itself any thicker.
@@ -227,9 +280,9 @@ function widen(mesh, radius) {
   }
   mesh.geometry.computeBoundingSphere()
 }
-function Part({ path, tint, variant, place }) {
+function useObject(path, tint, variant) {
   const { scene } = useGLTF(path, false, true)
-  const ob = useMemo(() => {
+  return useMemo(() => {
     const copy = scene.clone()
     copy.traverse((mesh) => {
       if (!mesh.isMesh) return
@@ -241,19 +294,17 @@ function Part({ path, tint, variant, place }) {
     })
     return copy
   }, [scene, tint, variant])
-  useEffect(() => {
-    if (place) for (const child of ob.children) place(child)
-  }, [ob, place])
-  return <primitive object={ob} dispose={null} />
 }
-export function Finish({ d, mode, progress, quality }) {
-  const wrap = useRef(),
+function Part({ path, tint, variant }) {
+  return <primitive object={useObject(path, tint, variant)} dispose={null} />
+}
+function Ribbon({ d, fit, sim }) {
+  const ob = useObject('/models/ribbons/' + d.ribbon + '.glb', d.ribbonColor, d.ribbon),
+    back = useMemo(() => wall(d, fit), [fit]),
     bow = useRef(),
-    low = quality === 'Low' || quality === 'Medium'
-  const fit = useMemo(() => mount(d), [d.stems, d.wrap]),
-    note = useMemo(() => tag(d, fit), [fit])
-  const place = useMemo(
-    () => (child) => {
+    kind = useRef()
+  useLayoutEffect(() => {
+    for (const child of ob.children)
       if (child.name.startsWith('Band')) {
         child.visible = fit.tie > 0
         child.scale.y = fit.bow
@@ -262,21 +313,54 @@ export function Finish({ d, mode, progress, quality }) {
         child.position.z = fit.front
         child.rotation.x = fit.tilt || 0
         child.scale.setScalar(fit.bow)
+        child.traverse((mesh) => {
+          if (!mesh.isMesh) return
+          if (!loops.has(mesh)) loops.set(mesh, mesh.geometry)
+          bow.current = loosen(mesh, loops.get(mesh), sim, fit, back, d.card)
+        })
       }
-    },
-    [fit],
-  )
+    // A new ribbon falls into place.
+    if (kind.current && kind.current !== d.ribbon) sim.flick(0.16)
+    kind.current = d.ribbon
+    return () => bow.current?.g.dispose()
+  }, [ob, fit, sim, d.card, d.ribbon])
+  useFrame(() => bow.current && hang(bow.current, sim))
+  return <primitive object={ob} dispose={null} />
+}
+function Card({ note, sim }) {
+  const ref = useRef()
   useFrame(() => {
-    const p = mode === 'assembly' ? progress.current : 1
+    const { out, turn } = sim.swing()
+    ref.current.rotation.set(-note.lean + out, note.turn + turn, -0.05, 'YXZ')
+  })
+  return (
+    <group ref={ref} position={note.position} rotation={[-note.lean, note.turn, -0.05, 'YXZ']}>
+      <Part path="/models/accessories/card.glb" />
+    </group>
+  )
+}
+export function Finish({ d, mode, progress, quality, sim }) {
+  const wrap = useRef(),
+    bow = useRef(),
+    tied = useRef(1),
+    low = quality === 'Low' || quality === 'Medium'
+  const fit = useMemo(() => mount(d), [d.stems, d.wrap]),
+    note = useMemo(() => tag(d, fit), [fit])
+  useFrame(() => {
+    const p = mode === 'assembly' ? progress.current : 1,
+      t = clamp((p - 0.75) / 0.14)
     if (wrap.current) wrap.current.scale.setScalar(0.0001 + clamp((p - 0.57) / 0.07))
-    if (bow.current) bow.current.scale.setScalar(0.0001 + clamp((p - 0.75) / 0.14))
+    if (bow.current) bow.current.scale.setScalar(0.0001 + t)
+    // The tails swing out as the bow is pulled tight.
+    if (t > 0.5 && tied.current <= 0.5) sim.flick(0.3)
+    tied.current = t
   })
   return (
     <>
       {d.wrap > 0 && (
         <group ref={wrap}>
           {d.wrap < 8 ? (
-            <Sheets d={d} low={low} mode={mode} progress={progress} />
+            <Sheets d={d} low={low} mode={mode} progress={progress} sim={sim} />
           ) : (
             <group scale={[fit.width, 1, fit.width]}>
               <Part
@@ -290,19 +374,10 @@ export function Finish({ d, mode, progress, quality }) {
       )}
       {d.ribbon > 0 && (
         <group ref={bow} position={[0, fit.y, 0]}>
-          <Part
-            path={'/models/ribbons/' + d.ribbon + '.glb'}
-            variant={d.ribbon}
-            tint={d.ribbonColor}
-            place={place}
-          />
+          <Ribbon d={d} fit={fit} sim={sim} />
         </group>
       )}
-      {d.card && (
-        <group position={note.position} rotation={[-note.lean, note.turn, -0.05, 'YXZ']}>
-          <Part path="/models/accessories/card.glb" />
-        </group>
-      )}
+      {d.card && <Card note={note} sim={sim} />}
     </>
   )
 }

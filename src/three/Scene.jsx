@@ -4,12 +4,25 @@ import {
   AdaptiveDpr,
   Environment,
   Lightformer,
+  useGLTF,
   useProgress,
+  useTexture,
 } from '@react-three/drei'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { byId } from '../data/flowers.js'
 import Foliage from './Foliage'
+import { maps, paperMaps } from './materials.js'
 import { Branch, Finish } from './Model'
 import { frame, outline } from '../engine/framing.js'
+import { Sway } from '../engine/physics.js'
 import * as T from 'three'
 const views = { Front: [0, 0.56, 1], Back: [0, 0.38, -1], Side: [1, 0.45, 0], Top: [0, 1, 0.001] }
 // Key light, sky fill and warmth for each studio backdrop.
@@ -99,6 +112,117 @@ function Ground({ base, foot, progress }) {
     </mesh>
   )
 }
+// Feeds the physics with everything that can move a bouquet: turning it, the page carrying it and a
+// pointer passing through. It also decides which frames need their shadows drawn again.
+const eye = new T.Quaternion(),
+  spun = new T.Quaternion(),
+  ray = new T.Raycaster(),
+  from = new T.Vector3(),
+  way = new T.Vector3(),
+  pace = new T.Vector3()
+function useSway({ d, rig, base, mode, motion, watch }) {
+  const { camera, gl, invalidate, size } = useThree(),
+    macro = mode === 'macro',
+    sim = useMemo(() => new Sway({ still: !motion, close: macro }), [])
+  const was = useRef({ turn: new T.Quaternion(), speed: new T.Vector3(), top: null, rise: 0 }),
+    hand = useRef({ x: 0, y: 0, dx: 0, dy: 0, moved: false }),
+    frames = useRef(0)
+  useLayoutEffect(() => {
+    sim.arrange(d)
+    invalidate()
+  }, [d.stems, d.wrap, d.card])
+  // Anything that is redrawn for another reason gets new shadows as well.
+  useLayoutEffect(() => {
+    sim.fresh = 3
+    invalidate()
+  }, watch)
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    if (!motion) return
+    if (mode === 'hero') sim.breeze = true
+    sim.wake(mode === 'hero' ? 1 : 0.7)
+    const h = hand.current,
+      scroll = () => {
+        h.scrolled = true
+        invalidate()
+      }
+    const move = (e) => {
+      // Dragging turns the whole bouquet, so only a free pointer brushes past.
+      if (e.buttons || e.pointerType === 'touch') return (h.seen = false)
+      const r = gl.domElement.getBoundingClientRect()
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+        return (h.seen = false)
+      if (h.seen) {
+        h.dx += e.clientX - h.x
+        h.dy += e.clientY - h.y
+        h.moved = true
+        invalidate()
+      }
+      Object.assign(h, { seen: true, x: e.clientX, y: e.clientY, r })
+    }
+    window.addEventListener('pointermove', move, { passive: true })
+    window.addEventListener('scroll', scroll, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('scroll', scroll)
+    }
+  }, [sim, gl])
+  function step(delta) {
+    const dt = Math.min(0.05, Math.max(0.008, delta)),
+      w = was.current,
+      h = hand.current
+    // How the bouquet has turned since the last frame, in its own frame, as the viewer sees it.
+    eye.copy(camera.quaternion).invert().multiply(rig.current.quaternion)
+    spun.copy(w.turn).invert().multiply(eye)
+    w.turn.copy(eye)
+    if (spun.w < 0) spun.set(-spun.x, -spun.y, -spun.z, -spun.w)
+    const angle = 2 * Math.acos(Math.min(1, spun.w))
+    // A jump to another view is a cut, not a movement.
+    if (frames.current > 1 && angle < 0.7) {
+      const k = angle > 1e-6 ? angle / Math.sin(angle / 2) / dt : 0
+      pace.set(spun.x * k, spun.y * k, spun.z * k).clampLength(0, 9)
+      w.speed.lerp(pace, 0.55)
+      if (w.speed.length() < 0.01) w.speed.set(0, 0, 0)
+      sim.spin(w.speed.x, w.speed.y, w.speed.z)
+    }
+    const metre =
+      (2 * camera.position.length() * Math.tan((camera.fov * Math.PI) / 360)) / size.height
+    if (h.scrolled || w.rise) {
+      const { top } = gl.domElement.getBoundingClientRect(),
+        rise = w.top === null ? 0 : T.MathUtils.clamp(((w.top - top) * metre) / dt, -1.6, 1.6)
+      sim.lift((rise - w.rise) * 0.34)
+      w.top = top
+      w.rise = Math.abs(rise) < 0.002 ? 0 : rise
+      h.scrolled = false
+    }
+    if (h.moved) {
+      ray.setFromCamera(
+        { x: ((h.x - h.r.left) / h.r.width) * 2 - 1, y: 1 - ((h.y - h.r.top) / h.r.height) * 2 },
+        camera,
+      )
+      base.current.updateWorldMatrix(true, false)
+      from.copy(ray.ray.origin)
+      base.current.worldToLocal(from)
+      spun.copy(rig.current.quaternion).invert()
+      way.copy(ray.ray.direction).applyQuaternion(spun)
+      pace
+        .set((h.dx * metre) / dt, (-h.dy * metre) / dt, 0)
+        .clampLength(0, 1.3)
+        .applyQuaternion(camera.quaternion)
+        .applyQuaternion(spun)
+      sim.brush(from, way, pace)
+      h.dx = h.dy = 0
+      h.moved = false
+    }
+    const awake = sim.step(delta)
+    if (sim.fresh > 0) sim.fresh--
+    // Small swaying shadows are drawn every other frame. That nearly halves the work of a frame.
+    gl.shadowMap.needsUpdate = sim.fresh > 0 || (awake && frames.current % 2 === 0)
+    if (++frames.current > 3) sim.opened = true
+    if (awake || sim.fresh > 0 || w.rise || frames.current < 5) invalidate()
+  }
+  return [sim, step]
+}
 function Stage({
   d,
   quality,
@@ -128,6 +252,14 @@ function Stage({
   )
   const center = macro ? 0.262 : height,
     base = useRef()
+  const [sim, sway] = useSway({
+    d,
+    rig,
+    base,
+    mode,
+    motion,
+    watch: [d, quality, studio, selected, size],
+  })
   useEffect(() => {
     const control = orbit.current
     function view(name = 'Front') {
@@ -183,6 +315,10 @@ function Stage({
     base.current.position.y = Math.abs(goal + center) < 1e-4 ? -center : goal
     if (base.current.position.y !== -center) invalidate()
     const p = motion ? (progress?.current ?? 1) : 1
+    if (progress && progress.shown !== p) {
+      progress.shown = p
+      sim.fresh = 2
+    }
     if (mode === 'assembly') {
       rig.current.rotation.y =
         -0.55 + Math.min(1, Math.max(0, (p - 0.42) / 0.25)) * 0.85 - Math.max(0, p - 0.9) * 3
@@ -210,9 +346,12 @@ function Stage({
         4,
         dt,
       )
+      sim.fresh = 2
       invalidate()
     }
-  })
+    sway(dt)
+    // Before the blooms, which read the result in the same frame.
+  }, -1)
   function begin(e, s) {
     const el = gl.domElement,
       rect = el.getBoundingClientRect(),
@@ -272,9 +411,11 @@ function Stage({
       <directionalLight position={[2.4, 2.4, -3]} color="#f3f6ff" intensity={0.9} />
       <group ref={rig}>
         <group ref={base}>
-          {!macro && <Ground {...shape} progress={mode === 'assembly' ? progress : null} />}
+          {!macro && d.stems.length > 0 && (
+            <Ground {...shape} progress={mode === 'assembly' ? progress : null} />
+          )}
           {d.stems.length > 0 && mode !== 'macro' && (
-            <Foliage d={d} mode={mode} progress={progress} low={low} />
+            <Foliage d={d} mode={mode} progress={progress} low={low} sim={sim} />
           )}
           {d.stems.map((s, i) => (
             <Branch
@@ -290,9 +431,12 @@ function Stage({
               onPick={onPick}
               locked={manual}
               onDrag={begin}
+              sim={sim}
             />
           ))}
-          {!!d.stems.length && <Finish d={d} mode={mode} progress={progress} quality={quality} />}
+          {!!d.stems.length && (
+            <Finish d={d} mode={mode} progress={progress} quality={quality} sim={sim} />
+          )}
         </group>
       </group>
       {!['assembly', 'macro'].includes(mode) && (
@@ -310,28 +454,63 @@ function Stage({
     </>
   )
 }
-function Ready({ done }) {
-  useEffect(() => done(true), [done])
+// Shaders are built in the background and two frames are drawn before the scene is shown, so it
+// never appears half finished and never stalls the page while it scrolls into view.
+function Ready({ step, visible, next }) {
+  const { gl, scene, camera, invalidate } = useThree(),
+    frames = useRef(0)
+  useEffect(() => {
+    let on = true
+    const go = () => on && next(1)
+    gl.compileAsync(scene, camera).then(go, go)
+    return () => (on = false)
+  }, [])
+  useEffect(() => invalidate(), [step, visible, invalidate])
+  useFrame(() => {
+    if (step !== 1) return
+    if (++frames.current === 2) next(2)
+    else invalidate()
+  })
   return null
 }
+// Holds the last complete bouquet on screen while the models of the next one are fetched.
+function Current(props) {
+  const d = useDeferredValue(props.d),
+    quality = useDeferredValue(props.quality)
+  return <Stage {...props} d={d} quality={quality} />
+}
+export function preload(d) {
+  const low = tier(d) === 'Medium'
+  useTexture.preload([...maps])
+  for (const id of new Set(d.stems.map((s) => s.flower)))
+    useGLTF.preload(low ? byId[id].lod : byId[id].model, false, true)
+  if (d.wrap > 0 && d.wrap < 8) useTexture.preload(paperMaps(d.wrap))
+  if (d.wrap > 7) useGLTF.preload('/models/wrapping/' + d.wrap + '.glb', false, true)
+  if (d.ribbon) useGLTF.preload('/models/ribbons/' + d.ribbon + '.glb', false, true)
+}
+const tier = (d) => (d.stems.length > 24 || window.innerWidth < 700 ? 'Medium' : 'High')
 export default function Scene(props) {
-  const { quality = 'Auto', d, mode, onFail } = props
-  const q =
-    quality === 'Auto'
-      ? d.stems.length > 24 || window.innerWidth < 700
-        ? 'Medium'
-        : 'High'
-      : quality
-  const [ready, set] = useState(false),
-    { loaded, total } = useProgress()
+  const { quality = 'Auto', d, mode, visible, ready, onReady, onFail } = props
+  const q = quality === 'Auto' ? tier(d) : quality
+  const [step, next] = useState(0),
+    { loaded, total } = useProgress(),
+    alive = useRef(false)
   const [motion] = useState(
     () => !props.settled && !matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
+  useEffect(() => {
+    // Taking a scene down also ends its graphics context. That is not a failure.
+    alive.current = true
+    return () => (alive.current = false)
+  }, [])
+  useEffect(() => {
+    if (step === 2) onReady(true)
+  }, [step])
   return (
     <>
       <Canvas
         shadows={q === 'Low' ? false : { type: T.PCFShadowMap }}
-        frameloop="demand"
+        frameloop={step === 1 || (step === 2 && visible) ? 'demand' : 'never'}
         dpr={[0.8, { Low: 1, Medium: 1.25, High: 1.65, Ultra: 2 }[q]]}
         camera={{ fov: mode === 'macro' ? 42 : LENS, position: [0, 0.6, 1.2], near: 0.01, far: 12 }}
         gl={{
@@ -342,17 +521,17 @@ export default function Scene(props) {
           toneMappingExposure: 1,
         }}
         onCreated={({ gl }) => {
-          gl.domElement.addEventListener('webglcontextlost', onFail, { once: true })
+          gl.domElement.addEventListener('webglcontextlost', () => alive.current && onFail())
         }}
       >
         <Suspense fallback={null}>
-          <Stage
+          <Current
             {...props}
             progress={motion ? props.progress : { current: 1 }}
             quality={q}
             motion={motion}
           />
-          <Ready done={set} />
+          <Ready step={step} visible={visible} next={next} />
         </Suspense>
       </Canvas>
       {!ready && (

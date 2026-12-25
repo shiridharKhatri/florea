@@ -31,10 +31,21 @@ The span determines the size tier. Grand starts at 25 stems or span over 27 cm. 
 
 ## Rendering
 
-The R3F canvas is lazy, intersection-gated and demand-driven. Orbit controls manage inertia and touch. During direct manipulation a view-aligned plane through the hit point maps pointer movement into bounded world coordinates. Leaves are instanced. Head meshes share cached geometry and materials are cached by role, colour and species. Baked occlusion darkens folds with a colour bounce, light from behind passes through petals, and one shadow light uses twelve steady samples. Reflections come from soft boxes drawn once into a small environment map, so no HDRI is downloaded. Medium and Low select cheaper geometry. Larger compositions and narrow devices switch automatically. The high and ultra settings cost more GPU time. An off-screen preview unmounts, which can reset the camera when returning to it.
+The R3F canvas is lazy and demand-driven. Preview.jsx builds a scene shortly before it is needed, then keeps it and only pauses it off screen, up to four at a time. Shaders are compiled in the background and the scene appears once two frames are drawn. While the models of a changed design download, the last complete bouquet stays on screen. Orbit controls manage inertia and touch. During direct manipulation a view-aligned plane through the hit point maps pointer movement into bounded world coordinates. Leaves are instanced. Head meshes share cached geometry and materials are cached by role, colour and species. Baked occlusion darkens folds with a colour bounce, light from behind passes through petals, and one shadow light uses twelve steady samples. Reflections come from soft boxes drawn once into a small environment map, so no HDRI is downloaded. Medium and Low select cheaper geometry. Larger compositions and narrow devices switch automatically. The high and ultra settings cost more GPU time. An off-screen preview unmounts, which can reset the camera when returning to it.
 
 The hero loads its photographic cover before the optional interactive scene. The assembly and macro sections have separate canvases. ScrollTrigger writes normalized progress for reversible object transforms. Each stem settles at an independent phase. Leaves unfurl as each stem settles, the paper opens from a closed cone through a morph, then the bow appears. The macro camera rises from the side of a closed cup to look into the open heart. Reduced motion shows the finished arrangement. Browser WebGL failures retain the HTML editor, shopping controls and a still fallback. Without a captured image this fallback is a simplified front view and cannot reproduce every tint, wrapper or camera angle.
 
 ## Extension points
 
 Add inventory rows with stable slugs and material conventions, add a recipe to species.py or greens.py in the same order, give it a `look`, and regenerate assets. A recipe token is species index, count and optional palette index, separated by colons. Preserve existing indices when extending the library. To introduce a breaking design schema, migrate persisted drafts and shared payloads before permitting edits. Keep v1 import fixtures in the unit suite.
+
+## Movement
+src/engine/physics.js holds one simulation per scene, in fixed steps of 1/120 s so it behaves the same at any refresh rate. It has no drawing code and runs in the unit tests.
+- Every bloom is a damped spring on its stem. Speed depends on its size and stem, so a peony swings slower than baby's breath. The neck and the petals follow a little later. Blooms that touch press on each other.
+- The paper leans with the bouquet as a morph target. Leaves ride on their stems and flutter.
+- Ribbon tails are hanging ropes of eight points. src/three/ribbon.js finds the tails and loops in the model by their connected pieces and bends the cloth and its normals. Tails collide with the flared paper foot or the vase wall, and with each other.
+- The greeting card can only knock outwards.
+
+Turning the bouquet, scrolling the page, a passing pointer, a tapped bloom, and adding or removing a stem all give it speed. Each bloom's travel is limited to the room `slack()` measures between it and the paper. Once everything is slower than the eye can follow, drawing stops. Reduced motion switches the simulation off.
+
+Shadows are redrawn every other frame while the bouquet only sways, and not at all while only the camera moves.

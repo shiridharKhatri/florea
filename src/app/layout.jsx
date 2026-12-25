@@ -14,10 +14,17 @@ export const viewport = {
   viewportFit: 'cover',
   themeColor: '#f8f5ef',
 }
+// Edge marks buttons and fields with its own attribute before React starts. In development that
+// raises a false hydration error, so the marks are taken off again. Production never reports them.
+const unmark = `new MutationObserver(l=>l.forEach(({target:t})=>t.removeAttribute('fdprocessedid')))
+.observe(document,{subtree:true,attributeFilter:['fdprocessedid']})`
 export default function Root({ children }) {
   return (
     <html lang="en">
       <head>
+        {process.env.NODE_ENV === 'development' && (
+          <script dangerouslySetInnerHTML={{ __html: unmark }} />
+        )}
         {['dm', 'instrument-serif-latin-400-normal', 'instrument-serif-latin-400-italic'].map(
           (name) => (
             <link

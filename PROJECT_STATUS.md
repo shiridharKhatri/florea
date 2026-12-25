@@ -50,3 +50,24 @@ Same method for both builds, home page:
 | Main picture, same throttling, 1440 px at 2x | 5.1 s | 2.9 s |
 
 With the older uncompressed method the same change reads 75 before and 77 after (measured once, before the reload fix). What remains is mostly React and Next.js, 113 KB compressed.
+
+## Fast 3D sections and movement, 25 December 2026
+Reported: the 3D sections kept showing "Arranging" and loaded slowly every time.
+- Cause: a scene was thrown away whenever it left the screen or the tab was hidden. Throwing it away also ends its graphics context, and the page took that for a crash, so the section never came back by itself. Scenes are now kept and paused.
+- Scenes are built once the visitor does something on the page and the section is near. The photograph of a bouquet stays in place until its 3D view is drawn.
+- A new flower used to blank the whole bouquet while its model loaded. The last bouquet now stays until the next one is complete.
+- Blooms, leaves, paper, ribbons and the card now move. docs/ENGINE.md explains how.
+- Also fixed: ribbon tails were hidden inside the paper foot of large bouquets, a new stem slid in through the side of the paper, and the empty builder showed a grey shadow.
+- The red issue badge in development could be reproduced with the attribute Edge adds to buttons and fields. layout.jsx removes that attribute in development only.
+- package-lock.json was added.
+
+| | Before | After |
+| --- | --- | --- |
+| Return to a 3D section on the home page | not within 15 s | 0 to 8 ms |
+| Jump straight to the first 3D section, development server | 1,118 ms | 40 ms |
+| 50 stems while turning, 95th percentile frame | 31.5 ms | 18.6 ms |
+| Lighthouse home page performance, four alternating runs | 90 to 91 | 90 to 91 |
+
+Results: 40 unit tests, verify.mjs and the five browser suites pass. About 1,400 random actions in the builder raised no errors. On a phone-sized page with the processor slowed four times, no frame took longer than 34 ms. The graphics chip was still that of the Mac.
+
+Not verified: real phones, Safari, Edge itself and a deployed host.

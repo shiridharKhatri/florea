@@ -309,6 +309,27 @@ export function breach(d) {
   d.stems.forEach((s) => rings(s, 24).forEach((p) => check(p.x, p.y, p.z)))
   return worst
 }
+// Distance from a point to the paper around it, or null where there is no paper.
+export function room(d, f, x, y, z) {
+  const a = Math.atan2(z, x)
+  if (y < 0.02 || y > roof(kinds[d.wrap], f.edge, a)) return null
+  return shell(f, a, y) - Math.hypot(x, z)
+}
+// How far each bloom can move before it touches the paper.
+export function slack(d) {
+  if (!kinds[d.wrap] || !d.stems.length) return null
+  const f = fit(d)
+  return d.stems.map((s) => {
+    let least = 0.03
+    for (const p of rings(s, 12)) {
+      least = Math.min(least, room(d, f, p.x, p.y, p.z) ?? least)
+      // Petals that hang over the rim would meet its edge if they swung far.
+      const over = p.y > 0.02 && (room(d, f, p.x, p.y - 0.015, p.z) ?? 1) < 0
+      if (over) least = Math.min(least, 0.007)
+    }
+    return least
+  })
+}
 // Where the ribbon sits on each container, and how wide the container must be to hold its stems.
 const vessels = {
   8: { inner: 0.114, tie: 0.12, y: 0.082, least: 0.72, bow: 0.8 },
@@ -396,6 +417,29 @@ export function side(wrap, y) {
     [b, q] = list[k]
   return r + (q - r) * clamp((y - a) / (b - a), 0, 1)
 }
+// Front of whatever the ribbon hangs against, as depth at a point (x, y): the flared foot of the
+// paper with its folds, the wall of a container, or the bare stems.
+export function wall(d, m = mount(d)) {
+  if (sides[d.wrap])
+    return (x, y) => {
+      const r = side(d.wrap, y) * m.width
+      return d.wrap === 9 ? r : Math.sqrt(Math.max(0, r * r - x * x))
+    }
+  const f = d.stems.length ? fit(d) : { r0: 0.004, tail: new Float64Array(N) },
+    kind = kinds[d.wrap],
+    layers = kind ? kind.layers.at(-1)[0] + 0.0034 : 0
+  return (x, y) => {
+    if (y > 0) return 0
+    const t = Math.min(1, y / FOOT),
+      folds = kind ? kind.depth * (0.32 + 0.68 * smooth(0, 0.35, t)) + 0.004 * t * t : 0
+    let z = f.r0
+    for (let i = 0; i < 3; i++) {
+      const r = f.r0 + layers + folds - read(f.tail, Math.atan2(z, x)) * y
+      z = Math.sqrt(Math.max(1e-6, r * r - x * x))
+    }
+    return z
+  }
+}
 export const CARD = { wide: 0.088, tall: 0.056 }
 // The greeting card hangs from the knot, where no ribbon passes through it. On paper it leans in
 // front of the tails. On a container it lies along the wall behind them, or beside the bow on the
@@ -403,7 +447,7 @@ export const CARD = { wide: 0.088, tall: 0.056 }
 export function tag(d, m = mount(d)) {
   if (!sides[d.wrap])
     return { position: [0.012, m.y - 0.075, m.front + 0.066], lean: 0.45, turn: 0.1 }
-  const x = d.wrap === 10 ? 0.05 : 0.012,
+  const x = d.wrap === 10 ? 0.057 : 0.012,
     y = m.y - 0.096
   const wall = (h) => side(d.wrap, h) * m.width,
     lean = Math.atan((wall(y) - wall(y + CARD.tall)) / CARD.tall)

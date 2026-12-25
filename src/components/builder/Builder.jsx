@@ -25,7 +25,7 @@ import { blank, decode, encode, uid, groups, stem, stages } from '../../engine/d
 import { price, money, fees } from '../../services/pricing'
 import { Select, Qty, Swatches, Action, Modal } from '../shared'
 import { withPreview } from '../../services/previews'
-import Preview from '../Preview'
+import Preview, { warm } from '../Preview'
 function Icon({ icon: I, label, ...props }) {
   return (
     <button aria-label={label} title={label} {...props}>
@@ -95,6 +95,7 @@ function Library({ d, add, remove, settings }) {
           return (
             <div className="pick" key={f.id}>
               <button
+                onPointerEnter={() => warm({ ...d, stems: [...d.stems, { flower: f.id }] })}
                 onClick={() => add(f, color === 'Any' ? f.color : color)}
                 aria-label={'Add ' + f.name}
               >

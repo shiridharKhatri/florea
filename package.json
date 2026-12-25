@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "preview": "node scripts/serve.mjs",
     "test": "vitest run tests/unit",
-    "e2e": "node tests/e2e/journey.mjs && node tests/e2e/responsive.mjs && node tests/e2e/motion.mjs && node tests/e2e/secondary.mjs",
+    "e2e": "node tests/e2e/journey.mjs && node tests/e2e/responsive.mjs && node tests/e2e/motion.mjs && node tests/e2e/secondary.mjs && node tests/e2e/living.mjs",
     "assets": "node scripts/assets.mjs"
   },
   "dependencies": {

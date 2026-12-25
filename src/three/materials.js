@@ -236,8 +236,9 @@ export function plant(role, { tint, look, foliage, selected, tone = 1, fine = tr
   })
 }
 // Two uses on stems drawn at runtime, which carry no baked data of their own.
+// Their material is separate from the stems inside a bloom because these ones also bend.
 export function stem(tex) {
-  return plant('Stem', {}, tex)
+  return plant('Stem', { fine: 'live' }, tex)
 }
 export const paperMaps = (kind) => {
   const cloth = kind === 5 ? 'linen' : 'paper'

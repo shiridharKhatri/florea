@@ -1,13 +1,13 @@
 import { useMemo, useRef, useLayoutEffect, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
+import { bend } from '../engine/physics'
 import { arrival, leaves, leafGeometry } from '../engine/stems'
 import { plant } from './materials'
 import { useBotanical } from './Model'
-const grow = new T.Matrix4(),
-  size = new T.Vector3()
+const place = new T.Matrix4()
 // Every stem leaf is one instance of a single serrated blade.
-export default function Foliage({ d, progress, mode, low }) {
+export default function Foliage({ d, progress, mode, low, sim }) {
   const ref = useRef(),
     drawn = useRef(null),
     tex = useBotanical(),
@@ -27,7 +27,7 @@ export default function Foliage({ d, progress, mode, low }) {
   useEffect(() => () => geometry.dispose(), [geometry])
   useLayoutEffect(() => {
     // Greenery on its own has no stem leaves, so there is nothing to place.
-    if (!ref.current) return
+    if (!ref.current) return sim.grow([])
     const shade = new T.Color()
     drawn.current = null
     list.forEach((leaf, i) => {
@@ -40,15 +40,57 @@ export default function Foliage({ d, progress, mode, low }) {
     ref.current.instanceMatrix.needsUpdate = true
     if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true
     ref.current.computeBoundingSphere()
-  }, [list, geometry])
+    ref.current.boundingSphere.radius += 0.03
+    sim.grow(
+      list.map(({ stem, shade, matrix: { elements: m } }) => {
+        const l = Math.hypot(m[8], m[9], m[10])
+        return { stem, shade, fx: m[8] / l, fz: m[10] / l }
+      }),
+    )
+  }, [list, geometry, sim])
   useFrame(() => {
-    if (!ref.current || mode !== 'assembly' || drawn.current === progress.current) return
-    const p = (drawn.current = progress.current)
-    // Each leaf unfurls once its own stem has settled.
+    const p = mode === 'assembly' ? progress.current : 1,
+      stamp = p + ':' + sim.now
+    if (!ref.current || drawn.current === stamp) return
+    drawn.current = stamp
     list.forEach((leaf, i) => {
-      const t = (p - arrival(leaf.stem, d.stems[leaf.stem].flower) - 0.055) / 0.08
-      grow.makeScale(1, 1, 1).scale(size.setScalar(T.MathUtils.smoothstep(t, 0, 1) + 1e-4))
-      ref.current.setMatrixAt(i, grow.premultiply(leaf.matrix))
+      const e = place.copy(leaf.matrix).elements,
+        s = d.stems[leaf.stem],
+        h = sim.heads.get(s.id),
+        turn = sim.leaf(i)
+      if (turn) {
+        // Tips the blade about its own base.
+        const c = Math.cos(turn),
+          q = Math.sin(turn)
+        for (let k = 4; k < 7; k++) {
+          const up = e[k],
+            face = e[k + 4]
+          e[k] = up * c + face * q
+          e[k + 4] = face * c - up * q
+        }
+      }
+      if (mode === 'assembly') {
+        // Each leaf unfurls once its own stem has settled.
+        const t = (p - arrival(leaf.stem, s.flower) - 0.055) / 0.08,
+          size = T.MathUtils.smoothstep(t, 0, 1) + 1e-4
+        for (let k = 0; k < 11; k++) e[k] *= size
+      }
+      if (h) {
+        // The base rides on its stem.
+        const k = bend(Math.min(1, e[13] / h.py))
+        e[12] += h.dx * k
+        e[13] += h.dy * k
+        e[14] += h.dz * k
+        if (h.in < 1) {
+          // Arrives together with its stem, which also grows from nothing at first.
+          const size = Math.min(1, 0.001 + h.in * 3)
+          for (let j = 0; j < 15; j++) if (j % 4 < 3) e[j] *= size
+          e[12] += h.ax
+          e[13] += h.ay
+          e[14] += h.az
+        }
+      }
+      ref.current.setMatrixAt(i, place)
     })
     ref.current.instanceMatrix.needsUpdate = true
   })

@@ -8,7 +8,7 @@ import { ProductService as service, products, InventoryService } from '../../ser
 import { price, money, stockError } from '../../services/pricing'
 import { useShop } from '../../stores/shop'
 import { Action, Select, Swatches, Wish, Modal, Accordion, Qty, Empty } from '../shared'
-import Preview from '../Preview'
+import Preview, { warm } from '../Preview'
 import { useRouter } from 'next/navigation'
 import { wraps, ribbons } from '../../data/options'
 import { useGalleryFlip } from '../../animations/layout'
@@ -247,7 +247,7 @@ export function Detail({ p, initial, quick, close }) {
   const error = stockError([{ design: d, qty }], settings)
   return (
     <div className="detail">
-      <div>
+      <div onPointerEnter={() => warm(d)} onFocus={() => warm(d)}>
         <div className="gallery">
           {view === 2 ? (
             <Preview d={d} tools />

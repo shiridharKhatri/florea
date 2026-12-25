@@ -2,12 +2,13 @@
 
 ## How to reproduce
 
-Build first. Run `npm test`, `node scripts/verify.mjs`, then `npm run e2e`. The four browser scripts are plain Playwright programs. They create isolated headless Chromium sessions. Every page request is fulfilled from out/ using an internal HTTPS test origin. No external order, customer record or payment is created. Test screenshots, diagnostics and Lighthouse data are written to test-results/. For an audit, install optional Lighthouse 13.5.0 and Puppeteer 25.16.0 locally, point CHROME at a compatible executable and run `node scripts/audit.mjs`.
+Build first. Run `npm test`, `node scripts/verify.mjs`, then `npm run e2e`. The five browser scripts are plain Playwright programs. They create isolated headless Chromium sessions. Every page request is fulfilled from out/ using an internal HTTPS test origin. No external order, customer record or payment is created. Test screenshots, diagnostics and Lighthouse data are written to test-results/. For an audit, install optional Lighthouse 13.5.0 and Puppeteer 25.16.0 locally, point CHROME at a compatible executable and run `node scripts/audit.mjs`.
 
 1. journey.mjs filters flowers, toggles a wishlist item, reloads it, opens Blushing Hour, changes stem counts, undoes and redoes, changes tint, stage, variation, wrapping and ribbon, adds tea and card text, saves and restores, follows a shared link, rotates, zooms, drags and downloads. It edits the bag, applies a coupon, checks required fields, places a demo order, accepts it, advances it to delivered and verifies persisted history.
 2. responsive.mjs disables WebGL, requests reduced motion and checks 13 pages across 320, 375, 390, 430, 768, 1024, 1280, 1440, 1920 and 2560 px widths plus 844 × 390 landscape. It checks document width, visible page content and purchase-button position. This is viewport emulation, not a physical-device certification.
 3. motion.mjs exercises the optional live hero, scroll assembly in both directions, the macro view, mobile menu, mobile wrap tab and 5, 20 and 50 stems. It deliberately fails a GLB request and verifies the fallback still allows adding to the bag. This last step deliberately logs browser errors for the blocked asset.
 4. secondary.mjs checks the three suggested designs, reopening a suggestion, florist stock overrides, a direct product-page navigation, layout switching, quick view, the drawer, Escape and narrow-screen navigation.
+5. living.mjs leaves and revisits the 3D sections of the home page, checks that they are ready at once, moves a pointer through a bouquet, waits for it to come to rest, and checks that reduced motion keeps it still.
 5. verify.mjs parses each compressed model with the same GLTFLoader and Meshopt decoder as the viewer, computes mesh bounds, checks every petal of the wrapped catalogue bouquets against the real paper, validates product asset paths, and resolves static links found in the exported HTML.
 
 ## Interpreting measurements

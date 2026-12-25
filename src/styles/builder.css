@@ -15,6 +15,24 @@
 .preview canvas:active {
   cursor: grabbing;
 }
+/* The photograph waits underneath and the finished 3D view fades in over it. */
+.preview > div:has(canvas) {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.preview.ready > div:has(canvas) {
+  opacity: 1;
+}
+.preview:has(canvas) > .still {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: none;
+  transition: opacity 0.35s 0.1s;
+}
+.preview.ready > .still {
+  opacity: 0;
+}
 .still {
   aspect-ratio: 1;
   position: relative;
@@ -45,6 +63,22 @@
 }
 .retry {
   top: 90%;
+}
+/* Most scenes are ready before this shows. */
+.loading {
+  z-index: 2;
+  opacity: 0;
+  animation: wait 0.2s 0.6s forwards;
+}
+@keyframes wait {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    opacity: 1;
+  }
 }
 .tools,
 .toolgroup,
