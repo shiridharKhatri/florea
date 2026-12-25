@@ -8,11 +8,11 @@ A static Next.js App Router boutique and WebGL2 bouquet worktable. All prices, d
 Use Node.js 22 (tested with 22.19.0). The source distribution includes web-ready assets and does not need Blender for normal development.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Visit http://localhost:3000. In the development workspace the dependencies are already present. The local build used existing packages because registry DNS was unavailable. The manifest pins direct versions. A fresh online install and lockfile resolution have not been verified.
+Visit http://localhost:3000. package-lock.json fixes every package version. A clean `npm ci` from it was built and passed the unit tests and the browser suites.
 
 ## Static deployment
 
