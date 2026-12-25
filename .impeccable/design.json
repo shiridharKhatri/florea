@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T04:47:38.376Z",
+  "title": "Design System: FLOREA",
+  "extensions": {
+    "colorMeta": {
+      "wine": {
+        "canonical": "#551f2d",
+        "displayName": "Deep burgundy",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0369 6.7)",
+          "oklch(26% 0.0593 6.7)",
+          "oklch(38% 0.0757 6.7)",
+          "oklch(49% 0.0813 6.7)",
+          "oklch(61% 0.0766 6.7)",
+          "oklch(72% 0.0627 6.7)",
+          "oklch(84% 0.0392 6.7)",
+          "oklch(95% 0.0127 6.7)"
+        ]
+      },
+      "wine-hover": {
+        "canonical": "#753246",
+        "displayName": "Wine hover",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0438 3.5)",
+          "oklch(26% 0.0703 3.5)",
+          "oklch(38% 0.0896 3.5)",
+          "oklch(49% 0.0964 3.5)",
+          "oklch(61% 0.0907 3.5)",
+          "oklch(72% 0.0743 3.5)",
+          "oklch(84% 0.0464 3.5)",
+          "oklch(95% 0.0151 3.5)"
+        ]
+      },
+      "green": {
+        "canonical": "#304b3b",
+        "displayName": "Botanical green",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0194 157.7)",
+          "oklch(26% 0.0312 157.7)",
+          "oklch(38% 0.0398 157.7)",
+          "oklch(49% 0.0428 157.7)",
+          "oklch(61% 0.0403 157.7)",
+          "oklch(72% 0.0330 157.7)",
+          "oklch(84% 0.0206 157.7)",
+          "oklch(95% 0.0067 157.7)"
+        ]
+      },
+      "blush": {
+        "canonical": "#ebcbc5",
+        "displayName": "Blush",
+        "role": "tertiary",
+        "tonalRamp": [
+          "oklch(15% 0.0169 30.4)",
+          "oklch(26% 0.0271 30.4)",
+          "oklch(38% 0.0346 30.4)",
+          "oklch(49% 0.0372 30.4)",
+          "oklch(61% 0.0350 30.4)",
+          "oklch(72% 0.0287 30.4)",
+          "oklch(84% 0.0179 30.4)",
+          "oklch(95% 0.0058 30.4)"
+        ]
+      },
+      "rose": {
+        "canonical": "#c98f91",
+        "displayName": "Rose",
+        "role": "tertiary",
+        "tonalRamp": [
+          "oklch(15% 0.0321 16.7)",
+          "oklch(26% 0.0516 16.7)",
+          "oklch(38% 0.0658 16.7)",
+          "oklch(49% 0.0707 16.7)",
+          "oklch(61% 0.0666 16.7)",
+          "oklch(72% 0.0545 16.7)",
+          "oklch(84% 0.0341 16.7)",
+          "oklch(95% 0.0111 16.7)"
+        ]
+      },
+      "paper": {
+        "canonical": "#f8f5ef",
+        "displayName": "Warm ivory",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0039 84.6)",
+          "oklch(26% 0.0063 84.6)",
+          "oklch(38% 0.0080 84.6)",
+          "oklch(49% 0.0086 84.6)",
+          "oklch(61% 0.0081 84.6)",
+          "oklch(72% 0.0066 84.6)",
+          "oklch(84% 0.0041 84.6)",
+          "oklch(95% 0.0013 84.6)"
+        ]
+      },
+      "cream": {
+        "canonical": "#f2ece2",
+        "displayName": "Cream",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0067 80.7)",
+          "oklch(26% 0.0108 80.7)",
+          "oklch(38% 0.0138 80.7)",
+          "oklch(49% 0.0148 80.7)",
+          "oklch(61% 0.0139 80.7)",
+          "oklch(72% 0.0114 80.7)",
+          "oklch(84% 0.0071 80.7)",
+          "oklch(95% 0.0023 80.7)"
+        ]
+      },
+      "line": {
+        "canonical": "#551f2d30",
+        "displayName": "Burgundy rule",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0369 6.7)",
+          "oklch(26% 0.0593 6.7)",
+          "oklch(38% 0.0757 6.7)",
+          "oklch(49% 0.0813 6.7)",
+          "oklch(61% 0.0766 6.7)",
+          "oklch(72% 0.0627 6.7)",
+          "oklch(84% 0.0392 6.7)",
+          "oklch(95% 0.0127 6.7)"
+        ]
+      },
+      "prose": {
+        "canonical": "#524442",
+        "displayName": "Warm brown",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0089 27.5)",
+          "oklch(26% 0.0143 27.5)",
+          "oklch(38% 0.0182 27.5)",
+          "oklch(49% 0.0196 27.5)",
+          "oklch(61% 0.0185 27.5)",
+          "oklch(72% 0.0151 27.5)",
+          "oklch(84% 0.0094 27.5)",
+          "oklch(95% 0.0031 27.5)"
+        ]
+      },
+      "detail": {
+        "canonical": "#715e59",
+        "displayName": "Soft brown",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0118 35.1)",
+          "oklch(26% 0.0190 35.1)",
+          "oklch(38% 0.0243 35.1)",
+          "oklch(49% 0.0261 35.1)",
+          "oklch(61% 0.0245 35.1)",
+          "oklch(72% 0.0201 35.1)",
+          "oklch(84% 0.0126 35.1)",
+          "oklch(95% 0.0041 35.1)"
+        ]
+      },
+      "white": {
+        "canonical": "#ffffff",
+        "displayName": "White",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(26% 0.0000 89.9)",
+          "oklch(38% 0.0000 89.9)",
+          "oklch(49% 0.0000 89.9)",
+          "oklch(61% 0.0000 89.9)",
+          "oklch(72% 0.0000 89.9)",
+          "oklch(84% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "focus": {
+        "canonical": "#a75162",
+        "displayName": "Focus rose",
+        "role": "tertiary",
+        "tonalRamp": [
+          "oklch(15% 0.0518 9.2)",
+          "oklch(26% 0.0831 9.2)",
+          "oklch(38% 0.1061 9.2)",
+          "oklch(49% 0.1140 9.2)",
+          "oklch(61% 0.1073 9.2)",
+          "oklch(72% 0.0879 9.2)",
+          "oklch(84% 0.0549 9.2)",
+          "oklch(95% 0.0178 9.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Item names and smaller headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels"
+      },
+      "navigation": {
+        "displayName": "Navigation",
+        "purpose": "Header links"
+      }
+    },
+    "shadows": [
+      {
+        "name": "portrait",
+        "value": "8px 21px 15px #552c291a",
+        "purpose": "Drop shadow beneath the opening arrangement."
+      },
+      {
+        "name": "dropdown",
+        "value": "0 14px 30px #38151815",
+        "purpose": "Lift the open shop menu."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22,.74,.26,1)",
+        "purpose": "Shared easing for transforms and entrances."
+      },
+      {
+        "name": "action",
+        "value": ".4s",
+        "purpose": "Primary action lift and fill change."
+      },
+      {
+        "name": "drawer",
+        "value": ".5s",
+        "purpose": "Drawer entrance from the right."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "navigation-collapse",
+        "value": "1000px"
+      },
+      {
+        "name": "builder-tray",
+        "value": "940px"
+      },
+      {
+        "name": "builder-short-height",
+        "value": "570px"
+      },
+      {
+        "name": "shop-two-columns",
+        "value": "760px"
+      },
+      {
+        "name": "portrait-stack",
+        "value": "740px"
+      },
+      {
+        "name": "compact-header",
+        "value": "650px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Start a bouquet or complete a purchase.",
+      "html": "<a class=\"ds-button-primary\" href=\"/builder/\">Create your bouquet<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M7 7h10v10\"/></svg></a>",
+      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;font:500 1rem DM,Arial,sans-serif;gap:1.5rem;background:var(--wine,#551f2d);color:white;min-height:3.65rem;padding:0 1.65rem;border-radius:100px;text-decoration:none;transition:background .4s,transform .4s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-button-primary svg{width:1.24em;height:1.43em;transition:transform .5s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-button-primary:hover{background:#753246;transform:translateY(-2px)}.ds-button-primary:hover svg{transform:translate(3px,-3px)}@media(max-width:650px){.ds-button-primary{min-height:48px;gap:12px;padding:0 20px;font-size:14px}} .ds-button-primary:focus-visible,.ds-button-primary :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-button-primary,.ds-button-primary *,.ds-button-primary::after,.ds-button-primary *::after{transition:none!important}}"
+    },
+    {
+      "name": "Collection link",
+      "kind": "button",
+      "refersTo": "text-link",
+      "description": "Offer a secondary route.",
+      "html": "<a class=\"ds-text-link\" href=\"/bouquets/\">Explore the collection</a>",
+      "css": ".ds-text-link{position:relative;display:inline-block;color:var(--wine,#551f2d);font:500 1rem DM,Arial,sans-serif;padding-bottom:4px;text-decoration:none}.ds-text-link:after{content:\"\";position:absolute;inset:auto 0 0;height:1px;background:currentColor;transform-origin:left;transition:transform .45s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-text-link:hover:after{transform:scaleX(.55)} .ds-text-link:focus-visible,.ds-text-link :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-text-link,.ds-text-link *,.ds-text-link::after,.ds-text-link *::after{transition:none!important}}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A single ruled form field.",
+      "html": "<label class=\"ds-field\">Email address<input type=\"email\"></label>",
+      "css": ".ds-field{display:block;font:500 .91rem DM,Arial,sans-serif;color:var(--wine,#551f2d)}.ds-field input{display:block;font:inherit;font-size:max(16px,1rem);width:100%;background:none;border:none;border-bottom:1px solid var(--line,#551f2d30);border-radius:0;padding:12px 1px;color:inherit;caret-color:var(--wine,#551f2d)} .ds-field:focus-visible,.ds-field :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-field,.ds-field *,.ds-field::after,.ds-field *::after{transition:none!important}}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Desktop header links.",
+      "html": "<nav class=\"ds-navigation\"><a href=\"/builder/\">Create a bouquet</a><a href=\"/occasions/\">Occasions</a></nav>",
+      "css": ".ds-navigation{display:flex;align-items:center;gap:clamp(22px,2.65vw,58px);font:500 clamp(14px,1.04vw,19px) DM,Arial,sans-serif;color:var(--wine,#551f2d)}.ds-navigation a{position:relative;color:inherit;text-decoration:none}.ds-navigation a:after{content:\"\";height:1px;position:absolute;inset:auto 0 -4px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-navigation a:hover:after{transform:scaleX(1)} .ds-navigation:focus-visible,.ds-navigation :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-navigation,.ds-navigation *,.ds-navigation::after,.ds-navigation *::after{transition:none!important}}"
+    },
+    {
+      "name": "Size choices",
+      "kind": "chip",
+      "refersTo": "choice-selected",
+      "description": "Show the selected bouquet size.",
+      "html": "<div class=\"ds-choice-selected\"><button aria-pressed=\"false\">Petite</button><button aria-pressed=\"true\">Classic</button></div>",
+      "css": ".ds-choice-selected{display:flex;gap:1.3em;font:.94rem DM,Arial,sans-serif}.ds-choice-selected button{cursor:pointer;background:none;border:0;padding:0;border-bottom:1px solid transparent;font:inherit;color:#705c56;min-height:36px;transition:transform .35s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-choice-selected button[aria-pressed=true]{font-weight:650;color:var(--wine,#551f2d);border-color:currentColor}.ds-choice-selected button:active{transform:scale(.96)} .ds-choice-selected:focus-visible,.ds-choice-selected :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-choice-selected,.ds-choice-selected *,.ds-choice-selected::after,.ds-choice-selected *::after{transition:none!important}}"
+    },
+    {
+      "name": "Quantity",
+      "kind": "custom",
+      "refersTo": "quantity",
+      "description": "Adjust the number of stems.",
+      "html": "<div class=\"ds-quantity\"><button aria-label=\"Decrease\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/></svg></button>2<button aria-label=\"Increase\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg></button></div>",
+      "css": ".ds-quantity{display:inline-flex;align-items:center;gap:.5em;border:1px solid var(--line,#551f2d30);border-radius:50px;font:1rem DM,Arial,sans-serif;color:var(--wine,#551f2d)}.ds-quantity button{display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit;width:38px;min-height:38px;transition:transform .35s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-quantity button:active{transform:scale(.96)} .ds-quantity:focus-visible,.ds-quantity :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-quantity,.ds-quantity *,.ds-quantity::after,.ds-quantity *::after{transition:none!important}}"
+    },
+    {
+      "name": "Product details",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "Caption below a stem portrait, with its price and selectable colors.",
+      "html": "<article class=\"ds-product-card\"><div><h3>Garden rose</h3><span>NPR 330</span></div><div><small>Per stem</small><section><button aria-label=\"Blush\" aria-pressed=\"true\"></button><button aria-label=\"Wine\" aria-pressed=\"false\"></button></section></div></article>",
+      "css": ".ds-product-card{color:var(--wine,#551f2d);font:1rem DM,Arial,sans-serif}.ds-product-card div{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:.38rem 0;flex-wrap:wrap}.ds-product-card h3{font:400 clamp(1.5rem,2.14vw,3rem)/1.1 var(--serif,Instrument,Georgia,serif);letter-spacing:-.012em;margin:0}.ds-product-card span{font-size:.92rem;font-variant-numeric:tabular-nums}.ds-product-card small{font-size:.84rem;color:#715e59}.ds-product-card section{display:flex;gap:5px}.ds-product-card button{display:grid;place-items:center;width:21px;min-height:30px;cursor:pointer;background:none;border:none;padding:0;transition:transform .35s var(--ease,cubic-bezier(.22,.74,.26,1))}.ds-product-card button:before{content:\"\";width:14px;height:14px;border-radius:50%;border:1px solid #38151620;background:#f2b4b5}.ds-product-card button:last-child:before{background:#861637}.ds-product-card button[aria-pressed=true]:before{outline:1px solid var(--wine,#551f2d);outline-offset:3px}.ds-product-card button:active{transform:scale(.96)} .ds-product-card:focus-visible,.ds-product-card :focus-visible{outline:2px solid #a75162;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-product-card,.ds-product-card *,.ds-product-card::after,.ds-product-card *::after{transition:none!important}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Flower Portrait",
+    "overview": "An arrangement has room to show its silhouette, down to the ends of the ribbon. Deep burgundy lettering shares the warm ivory ground with the flowers. A few italic words echo the curves of the stems.\n\nAt the workbench the bouquet stays in sight. Controls move closer together, fine rules separate the rows, and a plain sans serif keeps names, quantities and prices easy to compare.",
+    "keyCharacteristics": [
+      "Contained flower portraits with soft grounding shadows",
+      "Regular serif titles with selective italic emphasis",
+      "Flat paper surfaces with fine burgundy rules",
+      "A visible preview beside or above the editing controls"
+    ],
+    "rules": [
+      {
+        "name": "The Selection Rule",
+        "body": "Pair a change of color with an underline on text choices or an outer ring on swatches.",
+        "section": "colors"
+      },
+      {
+        "name": "The Price Rule",
+        "body": "Keep product prices in tabular sans serif figures alongside the serif names.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Rule",
+        "body": "Keep product cards flat and use a change of background to distinguish the image area from the details below.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the full flower silhouette in product portraits.",
+      "Do keep prices and quantity controls close to the item they describe.",
+      "Do remove CSS transitions and animations when reduced motion is requested."
+    ],
+    "donts": [
+      "Don't put a shadow around each catalog entry.",
+      "Don't rely on hover alone to expose quick view.",
+      "Don't use color alone to mark a selected size or swatch."
+    ]
+  }
+}

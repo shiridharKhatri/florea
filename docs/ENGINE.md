@@ -1,0 +1,40 @@
+# Bouquet engine
+
+## Botanical pipeline
+
+The inventory in src/data/flowers.js defines radii, category, available colours, stock, colour behaviour (`look`) and both detail paths in metres. scripts/recipes.mjs exports that data to the Blender jobs.
+
+- blender/scripts/petals.py is the modelling kit. A petal is a grid bent along its midrib by a list of angles, cupped across it, then given a crease, curled or rolled margins, notches, teeth and ruffles from a seeded generator. Tubes, lathed parts, beads, leaves and sepals share the same builder.
+- species.py holds one recipe per flower and greens.py one per foliage. Each recipe follows how that plant grows: spirals for roses, two nested whorls for tulips, standards and bearded falls for irises, disc and ray florets for daisies and sunflowers.
+- botany.py builds them at two densities, bakes ambient occlusion and exports GLBs. The crown origin is the base of the flower head. Frame 58 is the open bloom, and most heads carry a Bud morph.
+- look.py holds the studio, lights, camera framing and materials. Its petal colour model is the same as the one in src/three/materials.js, so photographs and the live view agree.
+- finishing.py builds ribbons as a Band and a Bow, plus boxes, vases, a basket and the card. Paper wraps are not files. They are cut at runtime, see below.
+- studio.py photographs each plant on its own cut stem. bouquets.py photographs the 30 catalogue bouquets from geometry written by scripts/scene.mjs, which calls the same engine as the browser.
+
+Vertex data on every GLB: `COLOR_0` red is the light reaching the front of a petal, green the light reaching its back, blue a mask for markings. `TEXCOORD_0` runs across and along the petal. `TEXCOORD_1` holds a random value per petal and its layer from heart to outside. glTF stores V upside down compared with Blender, and the shaders account for that.
+
+scripts/textures.mjs draws the petal, leaf, paper, linen and newsprint maps. scripts/pack.mjs compresses models with Meshopt. scripts/photos.mjs converts renders to WebP. `npm run assets` runs everything in order. Blender jobs share the GPU and must run one at a time. Two at once can return black frames, so the renderer checks each picture and retries.
+
+## Placement and pricing
+
+A v1 design contains a seed, style, individual stable stem IDs, palette keys, variation index, opening stage, transform and optional manual lock. A saved snapshot adds grouped quantities, pricing, dates and preview references. The grouped list is derived, never the placement authority. Adding stems is capped at 50. An exact head transform is data, so saved designs do not depend on a future random reroll.
+
+src/engine/placement.js scores 149 deterministic polar candidates for each insertion after the first. Radius, category, head scale, bloom stage, colour proximity and silhouette affect their scores. Classic and luxury begin on rings. Other profiles use golden-angle sampling, vertical scatter, wider or narrower axes and tilted height fields. Manually locked heads are inserted first. A bounded relaxation pass pushes the incoming head away from its neighbours. Heads sit on a shallow dome and lean outward. Closed cups such as tulips get extra room, and foliage is tucked under the outer blooms. This favours stable edits. Heads are treated as spheres, so neighbouring petals may touch, as they do in a real bouquet. Auto arrange explicitly clears locks. Changing style or randomising retains locked stems.
+
+src/engine/stems.js draws each stem from its foot, through the binding point, to the back of its bloom, and sets the leaves. Leaves below a vessel's rim are stripped.
+
+src/engine/wrapping.js cuts the paper. For every direction round the bouquet it finds the angle needed to clear the stems, leaves and blooms there, and how far out the widest of them reaches. The sheet leaves the tie at that angle, then turns up to hug the blooms. Widening always happens before smoothing, so smoothing cannot cut back into the flowers. All layers are sampled at the same angles with a fixed gap, so they cannot cross. Blooms are fitted from their measured outlines in src/data/shapes.js, which scripts/shapes.mjs writes from the exported models. `breach(d)` measures how far any stem, leaf or bloom comes through the paper and the unit tests require it to stay negative for every recipe, style and count. scripts/fitting.mjs, run by verify.mjs, repeats the check with every petal vertex of the real models. Vessels are scaled to the stems at their rim.
+
+src/engine/framing.js places the camera from the real outline of the finished piece. Without WebGL, src/components/Drawn.jsx draws the same measurements as SVG with photographed blooms.
+
+The span determines the size tier. Grand starts at 25 stems or span over 27 cm. Classic starts at nine stems or span over 19 cm. Smaller designs use Petite. The cutoffs and sample NPR charges are design assumptions. Oversize designs automatically move to the appropriate tier. The pricing module sums integer line costs, applies a percentage discount rounded down once, then adds city delivery. Stock validation aggregates repeated stems across all bag lines.
+
+## Rendering
+
+The R3F canvas is lazy, intersection-gated and demand-driven. Orbit controls manage inertia and touch. During direct manipulation a view-aligned plane through the hit point maps pointer movement into bounded world coordinates. Leaves are instanced. Head meshes share cached geometry and materials are cached by role, colour and species. Baked occlusion darkens folds with a colour bounce, light from behind passes through petals, and one shadow light uses twelve steady samples. Reflections come from soft boxes drawn once into a small environment map, so no HDRI is downloaded. Medium and Low select cheaper geometry. Larger compositions and narrow devices switch automatically. The high and ultra settings cost more GPU time. An off-screen preview unmounts, which can reset the camera when returning to it.
+
+The hero loads its photographic cover before the optional interactive scene. The assembly and macro sections have separate canvases. ScrollTrigger writes normalized progress for reversible object transforms. Each stem settles at an independent phase. Leaves unfurl as each stem settles, the paper opens from a closed cone through a morph, then the bow appears. The macro camera rises from the side of a closed cup to look into the open heart. Reduced motion shows the finished arrangement. Browser WebGL failures retain the HTML editor, shopping controls and a still fallback. Without a captured image this fallback is a simplified front view and cannot reproduce every tint, wrapper or camera angle.
+
+## Extension points
+
+Add inventory rows with stable slugs and material conventions, add a recipe to species.py or greens.py in the same order, give it a `look`, and regenerate assets. A recipe token is species index, count and optional palette index, separated by colons. Preserve existing indices when extending the library. To introduce a breaking design schema, migrate persisted drafts and shared payloads before permitting edits. Keep v1 import fixtures in the unit suite.

@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+test-results
+playwright-report
+*.blend1
+.DS_Store
+blender/*.png
+blender/scripts/__pycache__
+blender/heads
+.impeccable/hook.cache.json
+.env*
+*.log

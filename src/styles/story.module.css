@@ -1,0 +1,25 @@
+.progress {
+  width: min(190px, 36vw);
+  height: 1px;
+  overflow: hidden;
+  background: var(--line);
+  margin: 1.8rem 0;
+}
+.progress::before {
+  content: '';
+  background: var(--wine);
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--story, 0));
+}
+@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .progress {
+    margin: 1rem auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    display: none;
+  }
+}
