@@ -39,6 +39,13 @@ try {
   ]) {
     await goto(path)
     if (path === '/builder/') await page.getByText('Start with a garden rose').click()
+    const slanted = await page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .filter((el) => el.innerText?.trim() || el.placeholder)
+        .filter((el) => getComputedStyle(el).fontStyle !== 'normal')
+        .map((el) => el.innerText || el.placeholder),
+    )
+    assert.deepEqual(slanted, [], 'italic text on ' + path)
     for (const [w, h] of sizes) {
       await size(w, h)
       await page.waitForTimeout(70)

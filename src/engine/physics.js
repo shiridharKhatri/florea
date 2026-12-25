@@ -132,6 +132,12 @@ export class Sway {
       h.sz = part * (h.sz + h.pz - z)
       Object.assign(h, spring(pace(s), 0.13))
       h.id = s.id
+      // A bloom that changes colour nods, as if it had just been swapped for another.
+      if (h.color && h.color !== s.color && !this.still) {
+        h.p += 0.7
+        h.vx += 0.05 * (i % 2 ? 1 : -1)
+      }
+      h.color = s.color
       // Direction out of the bouquet. Outwards the paper is in the way, inwards the neighbours.
       h.ox = out > 0.004 ? x / out : 1
       h.oz = out > 0.004 ? z / out : 0
@@ -533,7 +539,8 @@ export class Sway {
         Math.abs(h.vx) + Math.abs(h.vz) + 6 * (Math.abs(h.x) + Math.abs(h.z)),
         0.05 * (Math.abs(h.wx) + Math.abs(h.wz)),
         10 * (Math.abs(h.sx) + Math.abs(h.sy) + Math.abs(h.sz)),
-        h.in < 1 ? 1 : 0,
+        // Stems still on their way. On the home page they wait for the scroll instead.
+        h.in < 1 && !h.waits ? 1 : 0,
       )
     }
     const s = this.sheet

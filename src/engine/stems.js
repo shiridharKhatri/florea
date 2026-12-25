@@ -56,12 +56,12 @@ const thick = {
 const thin = { Filler: 0.0012, Foliage: 0.0016 }
 export const girth = (s) => thick[s.flower] || thin[byId[s.flower].category] || 0.0021
 const bare = ['tulip', 'calla-lily', 'babys-breath', 'waxflower', 'lavender', 'iris', 'orchid']
-// Scroll position at which a stem joins the assembly.
-export function arrival(index, flower) {
-  if (!index) return -0.07
+// Scroll position at which a stem joins the assembly. The one in the lead is there from the start.
+export function arrival(index, flower, lead) {
+  if (lead) return -0.07
   return ['Foliage', 'Filler'].includes(byId[flower].category)
-    ? 0.3 + (index % 5) * 0.014
-    : 0.15 + (index % 7) * 0.012
+    ? 0.305 + (index % 5) * 0.014
+    : 0.2 + (index % 7) * 0.012
 }
 // Two leaves low on the stem and a loose collar under the bloom, which fills the gaps between heads.
 export function leaves(d) {

@@ -1,5 +1,5 @@
 import { byId } from '../data/flowers.js'
-import { finishes, styles, ribbons, wraps, accessories } from '../data/options.js'
+import { cards, finishes, styles, ribbons, wraps, accessories } from '../data/options.js'
 import { arrange, random } from './placement.js'
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2)
@@ -17,6 +17,7 @@ export function blank() {
     ribbonColor: 'Burgundy',
     extras: [],
     card: '',
+    cardColor: cards[0],
     created: new Date().toISOString(),
   }
 }
@@ -50,6 +51,8 @@ export function valid(d) {
     [d.wrapColor, d.ribbonColor].every((c) => finishes.includes(c)) &&
     typeof d.card === 'string' &&
     d.card.length <= 240 &&
+    // Designs saved before cards had a colour come without one.
+    [undefined, ...cards].includes(d.cardColor) &&
     Array.isArray(d.extras) &&
     d.extras.length <= 10 &&
     new Set(d.extras).size === d.extras.length &&

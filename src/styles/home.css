@@ -49,10 +49,6 @@
     transform: scale(0.94);
   }
 }
-.heroCopy em {
-  color: #963f53;
-  padding-right: 0.05em;
-}
 .heroCopy p {
   font-size: clamp(16px, 1.29vw, 27px);
   margin: 2.15vw 0 1.9vw;
@@ -132,54 +128,16 @@
   left: var(--edge);
   right: var(--edge);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: flex-end;
   z-index: 2;
   pointer-events: none;
 }
 .baseline > * {
   pointer-events: auto;
 }
-.scroll,
-.slides,
-.slides span {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.scroll {
-  font-size: 0.735rem;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  font-weight: 600;
-}
-.scroll svg.lucide {
-  width: 20px;
-  height: 28px;
-  animation: bob 3s ease-in-out infinite;
-}
-@keyframes bob {
-  50% {
-    transform: translateY(4px);
-  }
-}
 .slides {
+  display: flex;
   gap: 10px;
-}
-.slides a {
-  font: italic 1.58rem var(--serif);
-  margin-right: 13px;
-}
-.slides span {
-  gap: 9px;
-  font-size: 0.77rem;
-  font-variant-numeric: tabular-nums;
-  margin-right: 12px;
-}
-.slides i {
-  height: 1px;
-  background: var(--rose);
-  width: 44px;
 }
 .slides button {
   border-radius: 50%;
@@ -524,22 +482,8 @@
     margin: auto 0 0;
     padding: 1.5svh 0 2.4svh;
   }
-  .scroll {
-    font-size: 0;
-    gap: 0;
-  }
   .slides {
     gap: 6px;
-  }
-  .slides a {
-    font-size: 1.3rem;
-    margin-right: 6px;
-  }
-  .slides span {
-    margin-right: 4px;
-  }
-  .slides i {
-    width: 24px;
   }
   .slides button {
     width: 36px;
@@ -645,6 +589,10 @@
     top: 2.75%;
     right: 2.5%;
   }
+  /* In a tall window the picture ends above its box, and the shadow stays with it. */
+  .portrait:before {
+    bottom: max(4%, 50% - 25vw);
+  }
   .view3 {
     bottom: 8%;
   }
@@ -711,9 +659,6 @@
   }
   .heroCopy .action svg {
     display: none;
-  }
-  .slides a {
-    font-size: 1.15rem;
   }
 }
 .heroCopy .line {

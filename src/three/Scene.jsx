@@ -21,6 +21,7 @@ import { byId } from '../data/flowers.js'
 import Foliage from './Foliage'
 import { maps, paperMaps } from './materials.js'
 import { Branch, Finish } from './Model'
+import { turned } from '../engine/wrapping'
 import { frame, outline } from '../engine/framing.js'
 import { Sway } from '../engine/physics.js'
 import * as T from 'three'
@@ -130,7 +131,7 @@ function useSway({ d, rig, base, mode, motion, watch }) {
   useLayoutEffect(() => {
     sim.arrange(d)
     invalidate()
-  }, [d.stems, d.wrap, d.card])
+  }, [d.stems, d.wrap, !!d.card])
   // Anything that is redrawn for another reason gets new shadows as well.
   useLayoutEffect(() => {
     sim.fresh = 3
@@ -235,6 +236,7 @@ function Stage({
   selected,
   manual,
   studio,
+  lead,
 }) {
   const { camera, size, invalidate, gl } = useThree()
   const rig = useRef(),
@@ -243,8 +245,16 @@ function Stage({
   const low = quality === 'Low' || quality === 'Medium',
     look = mood(studio),
     macro = mode === 'macro',
-    aspect = size.width / Math.max(1, size.height),
-    pad = mode === 'product' ? 0.085 : mode === 'hero' ? 0.07 : 0.045
+    pad = mode === 'product' ? 0.085 : mode === 'hero' ? 0.07 : mode === 'assembly' ? 0.06 : 0.045
+  // On the home page the drawing reaches out under the words on both sides, so the open paper is
+  // never cut off. The bouquet itself keeps to its own column.
+  const aspect = useMemo(() => {
+    const over =
+      mode === 'assembly'
+        ? parseFloat(getComputedStyle(gl.domElement.closest('.preview')).marginLeft) || 0
+        : 0
+    return (size.width + 2 * Math.min(0, over)) / Math.max(1, size.height)
+  }, [size.width, size.height, mode, gl])
   const shape = useMemo(() => outline(d), [d.stems, d.wrap])
   const { height, distance } = useMemo(
     () => frame(shape.points, views.Front, LENS, aspect, pad),
@@ -314,15 +324,17 @@ function Stage({
       goal = y ? T.MathUtils.damp(y, -center, 9, Math.min(dt, 0.05)) : -center
     base.current.position.y = Math.abs(goal + center) < 1e-4 ? -center : goal
     if (base.current.position.y !== -center) invalidate()
-    const p = motion ? (progress?.current ?? 1) : 1
+    const p = progress?.current ?? 1
     if (progress && progress.shown !== p) {
       progress.shown = p
       sim.fresh = 2
     }
     if (mode === 'assembly') {
-      rig.current.rotation.y =
-        -0.55 + Math.min(1, Math.max(0, (p - 0.42) / 0.25)) * 0.85 - Math.max(0, p - 0.9) * 3
-      rig.current.scale.setScalar(1 + (1 - Math.min(1, p * 2)) * 0.18)
+      rig.current.rotation.y = turned(p)
+      // Step back while the paper is open, so it stays clear of the words beside it.
+      const open =
+        T.MathUtils.smoothstep(p, 0.47, 0.54) * (1 - T.MathUtils.smoothstep(p, 0.63, 0.74))
+      rig.current.scale.setScalar(1 + (1 - Math.min(1, p * 2)) * 0.18 - open * 0.17)
     }
     if (macro) {
       // From the side of the closed cup, up and over into the heart.
@@ -427,6 +439,7 @@ function Stage({
               motion={motion}
               mode={mode}
               progress={progress}
+              lead={lead === s.id}
               selected={selected === s.id}
               onPick={onPick}
               locked={manual}
@@ -527,7 +540,7 @@ export default function Scene(props) {
         <Suspense fallback={null}>
           <Current
             {...props}
-            progress={motion ? props.progress : { current: 1 }}
+            progress={motion || mode === 'assembly' ? props.progress : { current: 1 }}
             quality={q}
             motion={motion}
           />

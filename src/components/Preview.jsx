@@ -7,7 +7,10 @@ import { getPreview } from '../services/previews'
 import { bouquets } from '../data/bouquets'
 import { useShop } from '../stores/shop'
 import { Download, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
-const Drawn = dynamic(() => import('./Drawn'), { ssr: false })
+const Drawn = dynamic(() => import('./Drawn'), {
+  ssr: false,
+  loading: () => <div className="still" />,
+})
 // Kept by hand: a lazy component waits 300 ms before it appears, even when it is already loaded.
 let scene
 const load = async () => (scene ??= await import('../three/Scene'))
@@ -20,7 +23,7 @@ export function warm(d) {
 }
 // Resolves once the visitor does anything, so a page that is only being opened stays light.
 let used
-const first = () =>
+export const first = () =>
   (used ??= new Promise((done) => {
     const signs = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown']
     const go = () => {

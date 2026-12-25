@@ -54,7 +54,6 @@ function Footer() {
       <div className="footcols">
         <div>
           <Mark />
-          <h3>Flowers, made personal.</h3>
           <p>
             Sample studio · Pokhara, Nepal
             <br />

@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { useShop } from '../../stores/shop'
 import { flowers, byId } from '../../data/flowers'
-import { wraps, ribbons, styles, finishes, accessories, studios } from '../../data/options'
+import { cards, wraps, ribbons, styles, finishes, accessories, studios } from '../../data/options'
 import { blank, decode, encode, uid, groups, stem, stages } from '../../engine/design'
 import { price, money, fees } from '../../services/pricing'
 import { Select, Qty, Swatches, Action, Modal } from '../shared'
@@ -349,6 +349,16 @@ export default function Builder() {
               placeholder="Write a personal note"
             />
           </label>
+          {d.card.trim() && (
+            <div role="group" aria-label="Card colour">
+              <small>{d.cardColor || cards[0]} card</small>
+              <Swatches
+                options={cards}
+                value={d.cardColor || cards[0]}
+                set={(cardColor) => change({ cardColor })}
+              />
+            </div>
+          )}
           {Object.entries(accessories).map(([name, cost]) => (
             <label key={name} className="row">
               <span>

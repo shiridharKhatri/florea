@@ -3,10 +3,12 @@ import { useMemo, useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { byId } from '../data/flowers.js'
+import { cards } from '../data/options.js'
+import { ink, letter, SHEET } from '../engine/lettering.js'
 import { golden, random } from '../engine/placement.js'
 import { bend, TOP } from '../engine/physics.js'
 import { arrival, floor, girth, pose, stemPoints } from '../engine/stems.js'
-import { mount, tag, wall, wrapping } from '../engine/wrapping.js'
+import { CARD, lay, unroll, mount, tag, wall, wrapping } from '../engine/wrapping.js'
 import { hang, loosen } from './ribbon.js'
 import {
   maps,
@@ -18,6 +20,9 @@ import {
   upright,
 } from './materials.js'
 const clamp = (x) => Math.max(0, Math.min(1, x))
+const up = new T.Vector3(0, 1, 0),
+  way = new T.Vector3(),
+  level = new T.Quaternion()
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const role = (mesh) => mesh.material.name.split('.')[0]
 export function useBotanical() {
@@ -108,6 +113,7 @@ export function Branch({
   locked,
   wrap,
   sim,
+  lead,
 }) {
   const f = byId[s.flower],
     ref = useRef(),
@@ -116,6 +122,8 @@ export function Branch({
     // Stems that are there when the view opens are already in the bouquet. Later ones drop in.
     age = useRef(sim.opened ? 0 : 1),
     last = useRef(1),
+    grown = useRef(null),
+    stand = useRef(null),
     tex = useBotanical()
   const low = quality === 'Low' || quality === 'Medium',
     foot = floor(wrap)
@@ -123,6 +131,18 @@ export function Branch({
     () => shoot(s, index, low, foot),
     [...s.position, ...s.rotation, s.variation, s.flower, index, low, foot],
   )
+  // Turns and places the stem so that it stands upright on the middle of its shadow.
+  const line = useMemo(() => {
+    const [base] = stemPoints(s, index, 24, foot),
+      turn = new T.Quaternion().setFromUnitVectors(
+        way
+          .set(...s.position)
+          .sub(base)
+          .normalize(),
+        up,
+      )
+    return { turn, shift: base.clone().applyQuaternion(turn).setY(0).negate() }
+  }, [...s.position, s.variation, s.flower, index, foot])
   const held = useMemo(() => new T.Quaternion().setFromEuler(pose(s)), [...s.rotation, s.variation])
   useLayoutEffect(() => {
     rod.current.updateMorphTargets()
@@ -133,9 +153,35 @@ export function Branch({
     const p = progress?.current || 0
     age.current += Math.min(dt, age.current ? 0.28 : 0.05)
     let n = motion ? clamp(age.current / 0.69) : 1
-    if (mode === 'assembly') n = clamp((p - arrival(index, s.flower)) / 0.095)
+    const h = sim.heads.get(s.id)
+    if (mode === 'assembly') {
+      // Follows the scroll, but a stem that is called or sent away still takes a moment.
+      const goal = Math.min(1.5, Math.max(0, (p - arrival(index, s.flower, lead)) / 0.095)),
+        was = grown.current ?? goal,
+        most = Math.min(dt, 0.05) / 0.28,
+        stood = stand.current,
+        tall = lead ? 1 - T.MathUtils.smoothstep(p, 0.07, 0.2) : 0
+      grown.current = motion ? was + Math.max(-most, Math.min(most, goal - was)) : goal
+      stand.current =
+        stood === null || !motion ? tall : T.MathUtils.damp(stood, tall, 11, Math.min(dt, 0.05))
+      if (Math.abs(stand.current - tall) < 0.002) stand.current = tall
+      n = Math.min(1, grown.current)
+      if (h) {
+        h.grown = grown.current
+        h.waits = grown.current === goal
+        // The lead stem stands straight on its own and leans into its place as others join.
+        h.turn = stand.current
+          ? (h.turn || new T.Quaternion()).slerpQuaternions(level, line.turn, stand.current)
+          : null
+      }
+      if (grown.current !== was || stand.current !== stood) {
+        sim.fresh = 2
+        sim.moves = (sim.moves || 0) + 1
+        invalidate()
+      }
+    }
     const t = (1 - n) ** 3 - 0.031 * Math.sin(n * Math.PI * 3) * Math.sin(n * Math.PI)
-    if (n < 1) sim.fresh = 2
+    if (n < 1 && mode !== 'assembly') sim.fresh = 2
     // The others make room as it comes in.
     if (n > 0.6 && last.current <= 0.6) sim.land(s.id)
     last.current = n
@@ -146,11 +192,12 @@ export function Branch({
     if (mode === 'assembly') from.set(Math.sin(index * golden) * 0.34, 0.42, 0.13)
     else from.set(s.position[0], s.position[1], s.position[2]).setLength(0.4)
     from.multiplyScalar(t)
+    if (stand.current) from.addScaledVector(line.shift, stand.current)
     ref.current.scale.setScalar(0.001 + 0.999 * clamp(n * 3))
     head.current.scale.setScalar(s.scale * (selected ? 1.04 : 1))
-    const h = sim.heads.get(s.id),
-      [x, y, z] = s.position
+    const [x, y, z] = s.position
     if (h) {
+      ref.current.quaternion.copy(h.turn || level)
       h.in = n
       h.ax = from.x
       h.ay = from.y
@@ -193,12 +240,13 @@ function Sheets({ d, low, mode, progress, sim }) {
   const tex = useTexture(paperMaps(d.wrap)),
     shown = useRef(null),
     age = useRef(1),
+    laid = useRef(1),
     { invalidate } = useThree()
   const cut = useMemo(() => wrapping(d, low ? 0.72 : 1), [d.stems, d.wrap, low])
   const sheet = useMemo(() => {
     // Refit gently: the shape on screen becomes a morph target that fades out.
     const grows = mode !== 'assembly' && shown.current?.length === cut.position.length,
-      from = grows ? shown.current : cut.folded
+      from = grows ? shown.current : cut.position
     const g = new T.BufferGeometry(),
       n = cut.position.length / 3
     g.setAttribute('position', new T.Float32BufferAttribute(cut.position, 3))
@@ -226,19 +274,32 @@ function Sheets({ d, low, mode, progress, sim }) {
     g.morphAttributes.position = shapes.map((list) => new T.BufferAttribute(list, 3))
     cut.groups.forEach(({ start, count }, i) => g.addGroup(start, count, i))
     g.userData.grows = grows
+    g.userData.normal = g.attributes.normal.array.slice()
     return g
   }, [cut, mode])
   useLayoutEffect(() => {
     // Only once the new sheet is really on screen. A render can be thrown away while models load.
     age.current = sheet.userData.grows ? 0 : 1
     shown.current = cut.position
+    laid.current = 1
     return () => sheet.dispose()
   }, [sheet])
   const root = useRef()
   useFrame((_, dt) => {
     let v = 0
-    if (mode === 'assembly') v = 1 - clamp((progress.current - 0.6) / 0.15)
-    else if (age.current < 1) {
+    if (mode === 'assembly') {
+      const at = lay(progress.current)
+      // Drawn once far below the picture while the scene gets ready, so its arrival does not stutter.
+      root.current.visible = at.t > 0 || !sim.opened
+      if (at.t !== laid.current) {
+        const { position, normal } = sheet.attributes
+        laid.current = at.t
+        sim.fresh = 2
+        unroll(cut, sheet.userData.normal, at, position.array, normal.array)
+        position.needsUpdate = normal.needsUpdate = true
+        root.current.position.set(at.x, at.t > 0 ? at.y : -9, at.z)
+      }
+    } else if (age.current < 1) {
       age.current = Math.min(1, age.current + Math.min(dt, 0.05) / 0.5)
       v = (1 - age.current) ** 3
       invalidate()
@@ -255,6 +316,7 @@ function Sheets({ d, low, mode, progress, sim }) {
     <mesh
       ref={root}
       key={sheet.uuid}
+      frustumCulled={false}
       args={[sheet]}
       material={cut.groups.map(({ tone }) => paper(d.wrap, d.wrapColor, tone, tex))}
       castShadow={d.wrap !== 3}
@@ -316,41 +378,116 @@ function Ribbon({ d, fit, sim }) {
         child.traverse((mesh) => {
           if (!mesh.isMesh) return
           if (!loops.has(mesh)) loops.set(mesh, mesh.geometry)
-          bow.current = loosen(mesh, loops.get(mesh), sim, fit, back, d.card)
+          bow.current = loosen(mesh, loops.get(mesh), sim, fit, back, !!d.card)
         })
       }
     // A new ribbon falls into place.
     if (kind.current && kind.current !== d.ribbon) sim.flick(0.16)
     kind.current = d.ribbon
     return () => bow.current?.g.dispose()
-  }, [ob, fit, sim, d.card, d.ribbon])
+  }, [ob, fit, sim, !!d.card, d.ribbon])
   useFrame(() => bow.current && hang(bow.current, sim))
   return <primitive object={ob} dispose={null} />
 }
-function Card({ note, sim }) {
-  const ref = useRef()
+// The message, written on the front of the card only. The writing is a mask over a thin copy of the
+// sheet, so a new letter never touches the rest of the bouquet.
+function Writing({ sheet, text, color, under }) {
+  const { invalidate, gl } = useThree()
+  const [face, page, mask] = useMemo(() => {
+    // The front of the card faces the viewer, and from behind the card itself hides the writing.
+    const p = sheet.attributes.position,
+      at = new Float32Array(p.count * 3),
+      uv = new Float32Array(p.count * 2),
+      face = new T.BufferGeometry()
+    for (let i = 0; i < p.count; i++) {
+      at.set([p.getX(i), p.getY(i), p.getZ(i) + 0.0004], i * 3)
+      uv.set([p.getX(i) / CARD.wide, p.getY(i) / CARD.tall], i * 2)
+    }
+    face.setIndex(sheet.index)
+    face.setAttribute('position', new T.BufferAttribute(at, 3))
+    face.setAttribute('uv', new T.BufferAttribute(uv, 2))
+    const page = document.createElement('canvas')
+    page.width = SHEET.wide
+    page.height = SHEET.tall
+    const mask = new T.CanvasTexture(page)
+    mask.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
+    return [face, page, mask]
+  }, [sheet, gl])
+  useEffect(
+    () => () => {
+      face.dispose()
+      mask.dispose()
+    },
+    [face, mask],
+  )
+  useLayoutEffect(() => {
+    let on = true
+    const g = page.getContext('2d'),
+      font = (size) => '400 ' + size + 'px Instrument, Georgia, serif'
+    const write = () => {
+      if (!on) return
+      g.fillStyle = '#000'
+      g.fillRect(0, 0, page.width, page.height)
+      g.font = font(100)
+      const { size, lines, at } = letter(text, (t) => g.measureText(t).width / 100, under)
+      g.font = font(size)
+      g.fillStyle = '#fff'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      lines.forEach((line, i) => g.fillText(line, ...at[i]))
+      mask.needsUpdate = true
+      invalidate()
+    }
+    write()
+    // The first letter may come before the typeface has loaded.
+    if (!document.fonts.check(font(100), text))
+      document.fonts.load(font(100), text).then(write, () => {})
+    return () => (on = false)
+  }, [page, mask, text, under, invalidate])
+  return (
+    <mesh geometry={face} renderOrder={1}>
+      <meshBasicMaterial
+        color={ink(color)}
+        alphaMap={mask}
+        side={T.DoubleSide}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  )
+}
+function Card({ note, sim, text, color = cards[0] }) {
+  const ref = useRef(),
+    ob = useObject('/models/accessories/card.glb', color),
+    sheet = useMemo(() => {
+      let found
+      ob.traverse((mesh) => mesh.userData.role === 'Card' && (found = mesh.geometry))
+      return found
+    }, [ob])
   useFrame(() => {
     const { out, turn } = sim.swing()
     ref.current.rotation.set(-note.lean + out, note.turn + turn, -0.05, 'YXZ')
   })
   return (
     <group ref={ref} position={note.position} rotation={[-note.lean, note.turn, -0.05, 'YXZ']}>
-      <Part path="/models/accessories/card.glb" />
+      <primitive object={ob} dispose={null} />
+      <Writing sheet={sheet} text={text} color={color} under={note.under} />
     </group>
   )
 }
 export function Finish({ d, mode, progress, quality, sim }) {
-  const wrap = useRef(),
-    bow = useRef(),
+  const bow = useRef(),
+    pinned = useRef(),
     tied = useRef(1),
     low = quality === 'Low' || quality === 'Medium'
   const fit = useMemo(() => mount(d), [d.stems, d.wrap]),
-    note = useMemo(() => tag(d, fit), [fit])
+    note = useMemo(() => tag(d, fit), [fit, !d.ribbon])
   useFrame(() => {
     const p = mode === 'assembly' ? progress.current : 1,
       t = clamp((p - 0.75) / 0.14)
-    if (wrap.current) wrap.current.scale.setScalar(0.0001 + clamp((p - 0.57) / 0.07))
     if (bow.current) bow.current.scale.setScalar(0.0001 + t)
+    if (pinned.current) pinned.current.visible = t > 0.5
     // The tails swing out as the bow is pulled tight.
     if (t > 0.5 && tied.current <= 0.5) sim.flick(0.3)
     tied.current = t
@@ -358,7 +495,7 @@ export function Finish({ d, mode, progress, quality, sim }) {
   return (
     <>
       {d.wrap > 0 && (
-        <group ref={wrap}>
+        <group>
           {d.wrap < 8 ? (
             <Sheets d={d} low={low} mode={mode} progress={progress} sim={sim} />
           ) : (
@@ -377,7 +514,11 @@ export function Finish({ d, mode, progress, quality, sim }) {
           <Ribbon d={d} fit={fit} sim={sim} />
         </group>
       )}
-      {d.card && <Card note={note} sim={sim} />}
+      {d.card && (
+        <group ref={pinned}>
+          <Card note={note} sim={sim} text={d.card} color={d.cardColor} />
+        </group>
+      )}
     </>
   )
 }

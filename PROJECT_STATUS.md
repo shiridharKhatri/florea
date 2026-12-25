@@ -71,3 +71,19 @@ Reported: the 3D sections kept showing "Arranging" and loaded slowly every time.
 Results: 40 unit tests, verify.mjs and the five browser suites pass. About 1,400 random actions in the builder raised no errors. On a phone-sized page with the processor slowed four times, no frame took longer than 34 ms. The graphics chip was still that of the Mac.
 
 Not verified: real phones, Safari, Edge itself and a deployed host.
+
+## Home page story, 25 December 2026
+Reported: the Find your colours section looked empty, the text was too big and touched the flowers, and stems and leaves stuck out of the paper as it arrived.
+- The bouquet moved to the middle of the screen with working controls beside it. Before, each step only changed the heading.
+- The heading went from 7.6% to 4.3% of the screen width. The bouquet keeps to its own column.
+- The paper used to swell out of the middle of the stems, so everything outside it showed through. It now folds round them from behind.
+- The scene kept drawing for as long as the first steps were on screen. It now stops once nothing moves.
+- The red issue badge came from the ColorZilla browser extension, which writes an attribute on the page body. layout.jsx allows that on the html and body elements only.
+
+## Greeting card and lettering, 25 December 2026
+Reported: the colour did not change, nothing could be written on the card, italic lettering and unwanted texts.
+- The card on the bouquet was always blank. It now shows the message as it is typed, on the home page, in the builder and in downloaded pictures.
+- The colour dots above the card only changed the ribbon. Ribbon and card are now labelled and the card has six colours of its own.
+- A wrap changed in the builder kept the leaves of the previous one, and some stuck through the wall of a box or basket. They are now placed again.
+- All lettering stands upright. The italic typeface is gone.
+- Removed: Scroll to discover, the bouquet name and counter in the opening, the step numbers, the footer tagline and the taglines on the studio, care, wedding, work, privacy and terms pages.

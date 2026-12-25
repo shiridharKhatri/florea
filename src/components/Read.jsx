@@ -58,12 +58,11 @@ export function Read({ id }) {
       </main>
     )
   if (pages[id]) {
-    const [title, intro, ...copy] = pages[id]
+    const [title, ...copy] = pages[id]
     return (
       <main className="page essay">
         <div>
           <h1>{title}</h1>
-          <h3>{intro}</h3>
           {copy.map((t) => (
             <p key={t}>{t}</p>
           ))}

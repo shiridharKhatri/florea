@@ -48,6 +48,8 @@ export const finishes = [
   'Lavender',
   'Champagne',
 ]
+// Papers for the greeting card. The first one is used until another is chosen.
+export const cards = ['White', 'Ivory', 'Blush', 'Lavender', 'Sage', 'Burgundy']
 export const accessories = {
   'Pressed flower tag': 80,
   'Chocolate truffles': 550,

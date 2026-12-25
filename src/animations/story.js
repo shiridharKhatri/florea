@@ -38,7 +38,7 @@ export function start(root, assembly, macro, step) {
             root.current?.querySelector(target)?.style.setProperty('--story', progress)
             obj.draw?.()
             if (obj === assembly)
-              step(progress < 0.18 ? 0 : progress < 0.48 ? 1 : progress < 0.79 ? 2 : 3)
+              step(progress < 0.22 ? 0 : progress < 0.48 ? 1 : progress < 0.77 ? 2 : 3)
           },
         })
       }

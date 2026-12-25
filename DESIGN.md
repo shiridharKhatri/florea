@@ -95,13 +95,13 @@ components:
 
 **Creative North Star: "The Flower Portrait"**
 
-An arrangement has room to show its silhouette, down to the ends of the ribbon. Deep burgundy lettering shares the warm ivory ground with the flowers. A few italic words echo the curves of the stems.
+An arrangement has room to show its silhouette, down to the ends of the ribbon. Deep burgundy lettering shares the warm ivory ground with the flowers.
 
 At the workbench the bouquet stays in sight. Controls move closer together, fine rules separate the rows, and a plain sans serif keeps names, quantities and prices easy to compare.
 
 **Key Characteristics:**
 - Contained flower portraits with soft grounding shadows
-- Regular serif titles with selective italic emphasis
+- Upright serif titles in one colour, without italics or cursive lettering
 - Flat paper surfaces with fine burgundy rules
 - A visible preview beside or above the editing controls
 
@@ -116,7 +116,7 @@ A dark wine red unifies type and actions across ivory, cream and lightly tinted 
 - **Botanical green** marks the active order stage and the notification strip.
 
 ### Tertiary
-- **Blush** highlights selected text. **Rose** appears on the scrollbar and between slide numbers. A stronger rose outlines keyboard focus.
+- **Blush** highlights selected text. **Rose** appears on the scrollbar. A stronger rose outlines keyboard focus.
 
 ### Neutral
 - **Warm ivory** covers the page and drawers. **Cream** groups order details and editing controls.
@@ -127,6 +127,8 @@ A dark wine red unifies type and actions across ivory, cream and lightly tinted 
 ## Typography
 
 The locally loaded Instrument Serif uses the family name Instrument with Georgia as fallback. DM falls back to Arial for controls and reading text.
+
+**The Upright Rule.** All lettering stands upright, including the message on the greeting card. Text has a job: no scroll cues, slide counters, step numbers or taglines that repeat the heading.
 
 - **Display and headline** share tight spacing and single line height. The opening display fits both viewport dimensions and sets individual lines separately.
 - **Title** allows more leading. Product names use a smaller range (1.5rem to 3rem).

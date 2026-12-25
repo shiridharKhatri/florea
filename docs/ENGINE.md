@@ -49,3 +49,12 @@ src/engine/physics.js holds one simulation per scene, in fixed steps of 1/120 s 
 Turning the bouquet, scrolling the page, a passing pointer, a tapped bloom, and adding or removing a stem all give it speed. Each bloom's travel is limited to the room `slack()` measures between it and the paper. Once everything is slower than the eye can follow, drawing stops. Reduced motion switches the simulation off.
 
 Shadows are redrawn every other frame while the bouquet only sways, and not at all while only the camera moves.
+
+## The bouquet story on the home page
+src/components/Assembly.jsx pairs each scroll step with a working control: the stem on stage, the palette, the paper, and the ribbon with its card. The scroll position is still the only clock. The step names scroll to a step, and Finish this bouquet loads the same design into the builder.
+- arrival() in stems.js says when each stem joins. The chosen stem leads: it stands upright on its own and leans into its place as the others arrive.
+- lay() and unroll() in wrapping.js bring the paper. The finished sheet is bent open about the middle of its back, rises behind the flowers, slides in and closes left side first. Every slice keeps its length, so it moves like paper. tests/unit/story.test.js follows it past every stem, leaf and petal for each paper on offer.
+- Without motion the section is one screen tall and the controls switch between still pictures.
+
+## The greeting card
+src/engine/lettering.js sets the message as large as it fits, keeps chosen line breaks and stays clear of the bow where it covers the card. Model.jsx draws it on a mask over the front of the card, so typing redraws one small picture and leaves the bouquet alone. cardColor in a design is one of the six papers in options.js, and older designs without it get the first. Dark papers are written in cream.

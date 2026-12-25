@@ -160,6 +160,9 @@
   border-block: 1px solid var(--line);
   margin: 1.3rem 0;
 }
+.coupon button {
+  flex: none;
+}
 .search {
   flex: 1;
   gap: 12px;

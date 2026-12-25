@@ -1,25 +1,375 @@
-.progress {
-  width: min(190px, 36vw);
-  height: 1px;
-  overflow: hidden;
-  background: var(--line);
-  margin: 1.8rem 0;
+/* Heading, bouquet and controls share one screen. The bouquet stands in the middle and is allowed
+   to reach past its own column, under the words and the controls. */
+.story {
+  background: var(--ground);
+  transition: background 0.9s;
 }
-.progress::before {
+.stage {
+  grid-template-columns: minmax(0, 26fr) minmax(0, 48fr) minmax(0, 26fr);
+  gap: 2.6vw;
+}
+.stage :global(.preview) {
+  width: calc(100% + 5.2vw);
+  margin-inline: -2.6vw;
+  /* The shadow on the ground and the open paper run out softly at the edge of the drawing. */
+  mask-image:
+    linear-gradient(to top, transparent, #000 5%),
+    linear-gradient(to right, transparent, #000 2.6vw, #000 calc(100% - 2.6vw), transparent);
+  mask-composite: intersect;
+}
+.story .stage > .words:first-child {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+}
+.stage h2 {
+  font-size: min(clamp(38px, 4.3vw, 104px), 14svh);
+  line-height: 1.04;
+  overflow-wrap: normal;
+  text-wrap: balance;
+  margin-bottom: 0.44em;
+}
+/* The columns are as wide as each step is long, so the line below fills in step with the scroll. */
+.steps {
+  display: grid;
+  grid-template-columns: 22fr 26fr 29fr 23fr;
+  position: relative;
+  margin-bottom: 1.9rem;
+}
+.steps button {
+  justify-content: flex-start;
+  min-height: 44px;
+  font-size: 0.94rem;
+  color: #6b5750;
+  white-space: nowrap;
+}
+.steps button:hover {
+  color: var(--wine);
+}
+.steps button[aria-current] {
+  color: var(--wine);
+  font-weight: 650;
+}
+.steps i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--line);
+}
+.steps i::before {
   content: '';
-  background: var(--wine);
   display: block;
   height: 100%;
+  background: var(--wine);
   transform-origin: left;
   transform: scaleX(var(--story, 0));
 }
+.table {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  justify-self: end;
+}
+/* All four panels share one cell, so nothing jumps when the step changes. */
+.panels {
+  display: grid;
+  align-items: end;
+}
+.panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition:
+    opacity 0.45s var(--ease),
+    translate 0.6s var(--ease),
+    visibility 0.45s;
+}
+.panel[inert] {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 18px;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 1rem;
+  width: 100%;
+  min-height: 44px;
+  padding: min(0.45rem, 0.7svh) 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.row img {
+  display: block;
+  width: min(4.5rem, 9svh);
+  height: min(4.5rem, 9svh);
+  transition: transform 0.5s var(--ease);
+}
+.row:hover img,
+.row[aria-pressed='true'] img {
+  transform: translateY(-3px) scale(1.1);
+}
+.row b {
+  display: block;
+  width: fit-content;
+  font: 400 clamp(1.25rem, 1.36vw, 1.9rem) / 1.15 var(--serif);
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.45s var(--ease);
+}
+.row[aria-pressed='true'] b {
+  background-size: 100% 1px;
+}
+.row small,
+.cost {
+  font-size: 0.88rem;
+  color: #6b5750;
+}
+.cost {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.row[aria-pressed='true'] .cost {
+  color: var(--wine);
+  font-weight: 600;
+}
+.look {
+  grid-template-columns: auto 1fr;
+}
+.bunch {
+  display: flex;
+}
+.bunch img + img {
+  margin-left: -1.5rem;
+}
+.bunch img:nth-child(2) {
+  z-index: 1;
+}
+.kinds {
+  margin-bottom: 1.3rem;
+}
+.kinds .row {
+  grid-template-columns: 1fr auto;
+  padding: min(0.75rem, 1.3svh) 0;
+}
+.panel :global(.swatches) {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0;
+  margin-inline: -0.4rem;
+}
+.panel :global(.swatches) button {
+  width: 100%;
+  min-height: 42px;
+}
+.panel :global(.swatches) button::before {
+  width: min(26px, 70%);
+  height: auto;
+  aspect-ratio: 1;
+}
+.ties {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 0.5rem;
+}
+.label {
+  text-align: left;
+  font-size: 0.88rem;
+  color: #6b5750;
+}
+/* The card colours stand under the last six ribbon colours, with their name in front. */
+.papers {
+  display: grid;
+  grid-template-columns: 4fr 6fr;
+  align-items: center;
+  margin-top: 0.7rem;
+}
+.panel .papers :global(.swatches) {
+  grid-template-columns: repeat(6, 1fr);
+  margin-left: 0;
+}
+.ties button {
+  min-height: 44px;
+  font: 400 clamp(1.25rem, 1.36vw, 1.9rem) / 1.15 var(--serif);
+}
+.ties button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.26em;
+}
+/* A real card on the table: same paper and proportions as the one tied to the bouquet. */
+.panel textarea.card {
+  aspect-ratio: 1.57;
+  width: 100%;
+  min-height: 0;
+  max-height: 32svh;
+  margin-top: 0.4rem;
+  padding: 1.6rem 1.7rem;
+  resize: none;
+  border: 0;
+  transition:
+    background 0.4s,
+    color 0.4s;
+  box-shadow: 8px 21px 15px #552c291a;
+  font: 400 clamp(1.35rem, 1.5vw, 2.1rem) / 1.32 var(--serif);
+}
+.card::placeholder {
+  color: inherit;
+  opacity: 0.85;
+}
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-top: 1.1rem;
+  font-size: 0.94rem;
+}
+.total output {
+  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1180px) and (min-aspect-ratio: 4/5) {
+  .stage {
+    grid-template-columns: minmax(0, 28fr) minmax(0, 42fr) minmax(0, 30fr);
+  }
+  .stage :global(.action) {
+    gap: 0.8rem;
+    padding: 0 1.3rem;
+    white-space: nowrap;
+  }
+  .row {
+    gap: 0 0.6rem;
+  }
+  .steps button {
+    font-size: clamp(12.5px, 1.4vw, 15px);
+  }
+  .ties button {
+    font-size: 1.2rem;
+  }
+  .row img {
+    width: min(3.2rem, 9svh);
+    height: min(3.2rem, 9svh);
+  }
+}
+/* On a phone the bouquet keeps the middle, with the controls under it in reach of a thumb. */
 @media (max-width: 740px), (max-aspect-ratio: 4/5) {
-  .progress {
-    margin: 1rem auto;
+  .stage {
+    padding-block: 5svh 3svh;
+    gap: 0;
+  }
+  .story .stage > .words:first-child {
+    display: contents;
+  }
+  .stage h2 {
+    order: 0;
+    font-size: min(10.9vw, 8svh);
+    line-height: 1.06;
+    margin: 0;
+  }
+  .steps {
+    order: 1;
+    width: 100%;
+    max-width: 560px;
+    margin: 0;
+    flex: none;
+  }
+  .stage :global(.preview) {
+    order: 2;
+    flex: 1;
+    width: calc(100% + 2 * var(--edge));
+    margin: 0 calc(-1 * var(--edge));
+    mask-image: linear-gradient(to top, transparent, #000 5%);
+  }
+  .table {
+    order: 3;
+    flex: none;
+    max-width: 560px;
+    justify-self: auto;
+  }
+  .stage :global(.action) {
+    order: 4;
+    flex: none;
+  }
+  .panel:first-child,
+  .panel:nth-child(2) {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0 4px;
+  }
+  .panel:nth-child(2) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .panel:first-child .row,
+  .look {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 0;
+    text-align: center;
+    border: 0;
+  }
+  .row img {
+    width: min(14vw, 4.6rem);
+    height: min(14vw, 4.6rem);
+  }
+  .panel:first-child .cost,
+  .row small {
+    font-size: 12px;
+  }
+  .panel:first-child .cost {
+    display: none;
+  }
+  .bunch img {
+    width: min(9.5vw, 3.4rem);
+    height: min(9.5vw, 3.4rem);
+  }
+  .bunch img + img {
+    margin-left: -0.9rem;
+  }
+  .kinds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+    margin-bottom: 6px;
+  }
+  .kinds .row {
+    padding: 0;
+  }
+  .row b,
+  .ties button {
+    font-size: 1.25rem;
+  }
+  .panel:first-child .row b,
+  .panel .look b {
+    font:
+      500 12px/1.3 DM,
+      Arial,
+      sans-serif;
+    margin-inline: auto;
+  }
+  .papers {
+    margin: 0;
+  }
+  .panel textarea.card {
+    aspect-ratio: auto;
+    height: 74px;
+    margin-top: 4px;
+    padding: 10px 14px;
+    font-size: 1.25rem;
+    box-shadow: 4px 9px 10px #552c291a;
+  }
+  .total {
+    padding: 8px 0 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .progress {
+  .steps i::before {
     display: none;
   }
 }

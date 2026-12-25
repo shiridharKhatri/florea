@@ -1,18 +1,17 @@
 'use client'
 import { useRef, useState, useMemo } from 'react'
-import story from '../styles/story.module.css'
 import { preload } from 'react-dom'
 import Link from 'next/link'
-import { ArrowDown, ArrowLeft, ArrowRight, Box, Image as ImageIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Box, Image as ImageIcon } from 'lucide-react'
 import { Action } from './shared'
 import { useStory } from '../animations/home'
 import { bouquets, recipe } from '../data/bouquets'
-import { compose } from '../engine/design'
 import { coverSet, coverSizes } from '../data/cover'
 import { flowers } from '../data/flowers'
 import { Card, Grid } from './shop/Products'
 import { ProductService } from '../services/local'
 import Preview from './Preview'
+import Assembly from './Assembly'
 import { OccasionLinks, JournalLinks } from './Read'
 function Hero() {
   const [index, choose] = useState(0),
@@ -28,13 +27,7 @@ function Hero() {
     <section className="opening" onPointerMove={move}>
       <div className="heroCopy">
         <h1>
-          {[
-            'Some feelings',
-            <>
-              <em>bloom</em> better
-            </>,
-            'than words.',
-          ].map((line, i) => (
+          {['Some feelings', 'bloom better', 'than words.'].map((line, i) => (
             <span className="line" key={i}>
               <span>{line}</span>
             </span>
@@ -82,17 +75,7 @@ function Hero() {
         <i />
       </div>
       <div className="baseline">
-        <a className="scroll" href="#arrange">
-          <ArrowDown />
-          Scroll to discover
-        </a>
         <div className="slides">
-          <Link prefetch={false} href={ProductService.href(p)}>
-            {p.name}
-          </Link>
-          <span>
-            0{index + 1} <i /> 03
-          </span>
           <button aria-label="Previous bouquet" onClick={() => choose((index + 2) % 3)}>
             <ArrowLeft />
           </button>
@@ -107,16 +90,9 @@ function Hero() {
 export default function Home() {
   const root = useRef(),
     assembly = useRef(0),
-    macro = useRef(0),
-    [step, update] = useState(0)
-  const d = useMemo(() => {
-      const scene = recipe(bouquets[4])
-      const list = scene.stems
-      ;[list[0], list[1]] = [list[1], list[0]]
-      return compose(scene)
-    }, []),
-    single = useMemo(() => ProductService.design(flowers[0]), [])
-  useStory(root, assembly, macro, update)
+    macro = useRef(0)
+  const single = useMemo(() => ProductService.design(flowers[0]), [])
+  useStory(root, assembly, macro, (step) => assembly.show?.(step))
   preload('/images/portrait-1254.avif', {
     as: 'image',
     type: 'image/avif',
@@ -127,30 +103,10 @@ export default function Home() {
   return (
     <main ref={root}>
       <Hero />
-      <section className="assemble" id="arrange">
-        <div className="pin">
-          <div>
-            <h2 key={step}>
-              {
-                [
-                  'Choose every stem.',
-                  'Find your colours.',
-                  'Make it yours.',
-                  'Give something personal.',
-                ][step]
-              }
-            </h2>
-            <div aria-hidden="true" className={story.progress} />
-            <Action href="/builder/">Create your bouquet</Action>
-          </div>
-          <Preview d={d} mode="assembly" progress={assembly} />
-        </div>
-      </section>
+      <Assembly progress={assembly} />
       <section className="featured">
         <div className="sectionTitle">
-          <h2>
-            By the <em>stem</em>
-          </h2>
+          <h2>By the stem</h2>
           <Link prefetch={false} className="textlink" href="/flowers/">
             All flowers
           </Link>
@@ -164,9 +120,7 @@ export default function Home() {
       <div className="railRoom" />
       <section className="section occasionSection">
         <div className="sectionTitle">
-          <h2>
-            For every <em>occasion</em>
-          </h2>
+          <h2>For every occasion</h2>
           <Link prefetch={false} className="textlink" href="/occasions/">
             All occasions
           </Link>
@@ -188,7 +142,7 @@ export default function Home() {
           <div>
             <h2>
               Inside a<br />
-              <em>garden rose.</em>
+              garden rose.
             </h2>
             <p>
               Follow the folds from the wide guard petals to the tight spiral at the heart. As the
@@ -204,7 +158,6 @@ export default function Home() {
         {['Choose your flowers.', 'Design your bouquet.', 'Send it to someone special.'].map(
           (s, i) => (
             <Link prefetch={false} key={s} href={['/shop/', '/builder/', '/delivery/'][i]}>
-              <small>0{i + 1}</small>
               <h3>{s}</h3>
               <img
                 alt=""
@@ -226,7 +179,7 @@ export default function Home() {
           <h2>
             At the
             <br />
-            <em>worktable</em>
+            worktable
           </h2>
           <p>
             We start with one remarkable stem. The next finds its place by colour, curve and the
@@ -256,7 +209,7 @@ export default function Home() {
         <h2>
           Who are you
           <br />
-          <em>thinking of?</em>
+          thinking of?
         </h2>
         <Action href="/virtual-florist/">Ask the virtual florist</Action>
       </section>

@@ -348,7 +348,7 @@ export function object(role, tint, variant) {
       return new T.MeshStandardMaterial({ color, side, roughness: 0.88, vertexColors: true })
     if (fixed[role])
       return new T.MeshStandardMaterial({
-        color: fixed[role][0],
+        color: role === 'Card' ? color : fixed[role][0],
         side,
         roughness: fixed[role][1],
         metalness: role === 'Gold' ? 0.75 : 0,

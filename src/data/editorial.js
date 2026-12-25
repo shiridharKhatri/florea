@@ -60,37 +60,31 @@ export const journal = [
 export const pages = {
   about: [
     'Our studio',
-    'Flowers, made personal.',
     'At the FLOREA worktable, we begin with the person receiving the flowers. An unruly bunch of cosmos for an old friend. A single garden rose for the desk across the room.',
     'We build the outline with foliage, turn the stems in the hand, then tie them where they naturally meet. You can follow those same steps in the bouquet builder.',
   ],
   weddings: [
     'Wedding flowers',
-    'A palette for the whole day.',
     'Start with a bridal bouquet and carry two or three of its flowers through the ceremony arrangements. For the tables, keep the stems low and leave room for conversation.',
     'Prepare your date, city, table count and favourite saved design. Use our contact page to draft a brief. This demonstration cannot reserve a date.',
   ],
   corporate: [
     'Flowers for work',
-    'Arrangements that fit the room.',
     'A sculptural calla arrangement suits a narrow reception desk. Low clusters work well in meeting rooms, while one generous seasonal bunch can mark a team milestone.',
     'For a recurring display, note the position of air vents, available light, vase dimensions and preferred refresh day. Draft an enquiry with these details.',
   ],
   'flower-care': [
     'Flower care',
-    'A little attention each morning.',
     'Unwrap carefully and put the stems in a clean vase of fresh water. Remove leaves below the waterline and trim the base of each stem with clean, sharp snips.',
     'Refresh the water daily. Wash the vase and trim any soft ends. Keep flowers away from direct sun and hot appliances. Remove spent stems as the arrangement changes.',
   ],
   privacy: [
     'Privacy',
-    'Your demonstration data stays here.',
     'The bag, favourites, local profile, newsletter preference, shop settings, saved designs and order details use browser storage on this device. Anyone with access to this browser can view them, including on the florist page. Use sample details only.',
     'Design links include the arrangement and its card text in the URL fragment. Treat the link as public once shared. Clear site data in your browser to remove local records. Hosting providers may log page requests.',
   ],
   terms: [
     'Terms of use',
-    'An illustrative storefront.',
     'FLOREA is a demonstration. Prices, stock, studio details, delivery fees and dates are examples. Placing a demo order creates a local record only. It does not authorise payment, create a purchase or arrange delivery.',
     'Flower colours and proportions vary with display and preview quality. Saved designs belong to the current browser and can be lost if storage is cleared. Please avoid entering confidential information.',
   ],

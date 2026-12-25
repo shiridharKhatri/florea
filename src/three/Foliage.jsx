@@ -2,16 +2,18 @@ import { useMemo, useRef, useLayoutEffect, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { bend } from '../engine/physics'
-import { arrival, leaves, leafGeometry } from '../engine/stems'
+import { leaves, leafGeometry, rims } from '../engine/stems'
 import { plant } from './materials'
 import { useBotanical } from './Model'
-const place = new T.Matrix4()
+const place = new T.Matrix4(),
+  turned = new T.Matrix4()
 // Every stem leaf is one instance of a single serrated blade.
 export default function Foliage({ d, progress, mode, low, sim }) {
   const ref = useRef(),
     drawn = useRef(null),
     tex = useBotanical(),
-    list = useMemo(() => leaves(d), [d.stems])
+    // A container has no room for leaves below its rim, so another one needs another set.
+    list = useMemo(() => leaves(d), [d.stems, rims[d.wrap]])
   const geometry = useMemo(() => {
     const { position, uv, index } = low ? leafGeometry(4, 8) : leafGeometry(),
       g = new T.BufferGeometry(),
@@ -50,7 +52,7 @@ export default function Foliage({ d, progress, mode, low, sim }) {
   }, [list, geometry, sim])
   useFrame(() => {
     const p = mode === 'assembly' ? progress.current : 1,
-      stamp = p + ':' + sim.now
+      stamp = p + ':' + sim.now + ':' + sim.moves
     if (!ref.current || drawn.current === stamp) return
     drawn.current = stamp
     list.forEach((leaf, i) => {
@@ -71,7 +73,7 @@ export default function Foliage({ d, progress, mode, low, sim }) {
       }
       if (mode === 'assembly') {
         // Each leaf unfurls once its own stem has settled.
-        const t = (p - arrival(leaf.stem, s.flower) - 0.055) / 0.08,
+        const t = ((h?.grown ?? 1.5) - 0.58) / 0.84,
           size = T.MathUtils.smoothstep(t, 0, 1) + 1e-4
         for (let k = 0; k < 11; k++) e[k] *= size
       }
@@ -85,10 +87,11 @@ export default function Foliage({ d, progress, mode, low, sim }) {
           // Arrives together with its stem, which also grows from nothing at first.
           const size = Math.min(1, 0.001 + h.in * 3)
           for (let j = 0; j < 15; j++) if (j % 4 < 3) e[j] *= size
-          e[12] += h.ax
-          e[13] += h.ay
-          e[14] += h.az
         }
+        if (h.turn) place.premultiply(turned.makeRotationFromQuaternion(h.turn))
+        e[12] += h.ax
+        e[13] += h.ay
+        e[14] += h.az
       }
       ref.current.setMatrixAt(i, place)
     })

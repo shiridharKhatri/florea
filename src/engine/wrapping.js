@@ -9,6 +9,7 @@ import { axis, bundle, leaves, stemPoints, FOOT, rims } from './stems.js'
 const TAU = Math.PI * 2,
   N = 96,
   FRONT = Math.PI / 2,
+  BACK = FRONT + Math.PI,
   UP = new T.Vector3(0, 1, 0)
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const smooth = (a, b, x) => {
@@ -234,7 +235,7 @@ export function wrapping(d, detail = 1) {
     }
     return v
   }
-  const out = { position: [], folded: [], uv: [], color: [], index: [], groups: [] }
+  const out = { position: [], angle: [], uv: [], color: [], index: [], groups: [] }
   kind.layers.forEach(([offset, lift, seam, tone], layer) => {
     const base = out.position.length / 3,
       first = out.index.length,
@@ -266,8 +267,7 @@ export function wrapping(d, detail = 1) {
           wave = y > 0 ? kind.wave * 0.5 * (1 + Math.sin(a * 6 + 0.8)) * smooth(0.5, 1, t) : 0
         const r = f.r0 + offset * (0.62 + 0.38 * clamp(t)) + cone + pleat + spiral + flare + wave
         out.position.push(Math.cos(a) * r, y, Math.sin(a) * r)
-        const shut = f.r0 + offset + spiral + pleat + Math.abs(y) * 0.2
-        out.folded.push(Math.cos(a) * shut, y * 0.92, Math.sin(a) * shut)
+        out.angle.push(a - BACK)
         out.uv.push((a * (f.r0 + read(f.slope, a) * 0.16)) / 0.3, y / 0.3)
         const deep = y > 0 ? smooth(0.0, 0.95, t) : 0.25 * t
         out.color.push(
@@ -284,6 +284,50 @@ export function wrapping(d, detail = 1) {
   out.tie = f.r0 + 0.012
   out.fit = f
   return out
+}
+// How far the bouquet of the home page has turned at each point of the scroll.
+export const turned = (p) => -0.55 + clamp((p - 0.42) / 0.25) * 0.85 - Math.max(0, p - 0.9) * 3
+// How the sheet comes round that bouquet. It rises behind the flowers, slides in under them and
+// closes one side after the other. It never passes through a stem on the way, and it curls as it
+// comes closer, so it never grows much wider than the finished bouquet.
+export function lay(p) {
+  const t = clamp((p - 0.47) / 0.26),
+    far = 0.44 * (1 - smooth(0.2, 0.57, t)),
+    // The rim curls while it slides in. The waist fits closely, so it waits until it is in place.
+    waist = 0.62 + 0.17 * smooth(0.58, 0.72, t),
+    rim = 0.62 + 0.17 * smooth(0.34, 0.58, t),
+    side = (a, b) => [waist, rim].map((curl) => curl + (1 - curl) * smooth(a, b, t))
+  return {
+    t,
+    // Straight away from the viewer, whichever way the bouquet is turned.
+    x: far * Math.sin(turned(p)),
+    y: -0.74 * (1 - smooth(-0.04, 0.27, t)),
+    z: -far * Math.cos(turned(p)),
+    // The left side ends up underneath, so it goes first.
+    left: side(0.6, 0.82),
+    right: side(0.74, 1),
+  }
+}
+// Bends the finished paper open. Each side unrolls about the middle of the back and keeps its
+// length, the way a real sheet does. One is closed and smaller numbers are flatter.
+export function unroll({ angle, position }, normal, { left, right }, to, facing) {
+  for (let k = 0, i = 0; k < angle.length; k++, i += 3) {
+    const phi = angle[k],
+      [waist, rim] = phi < 0 ? left : right,
+      s = waist + (rim - waist) * smooth(0.02, 0.13, position[i + 1]),
+      x = position[i],
+      z = position[i + 2],
+      r = Math.hypot(x, z),
+      theta = phi * s,
+      c = Math.cos(theta - phi),
+      q = Math.sin(theta - phi)
+    to[i] = (r / s) * Math.sin(theta)
+    to[i + 1] = position[i + 1]
+    to[i + 2] = (r / s) * (1 - Math.cos(theta)) - r
+    facing[i] = normal[i] * c - normal[i + 2] * q
+    facing[i + 1] = normal[i + 1]
+    facing[i + 2] = normal[i + 2] * c + normal[i] * q
+  }
 }
 // Highest line of the paper, for framing the camera.
 export function hem(d) {
@@ -441,6 +485,16 @@ export function wall(d, m = mount(d)) {
   }
 }
 export const CARD = { wide: 0.088, tall: 0.056 }
+// Shares of the card on a container that lie under a tail of the bow, from the left, and under a
+// loop, from the top. Nothing is written there. Twine and the small knot have no wide loops.
+const covered = {
+    8: [0.17, 0.16],
+    9: [0.17, 0.06],
+    10: [0, 0],
+    11: [0.25, 0.06],
+    12: [0.17, 0.24],
+  },
+  thinTie = [4, 8]
 // The greeting card hangs from the knot, where no ribbon passes through it. On paper it leans in
 // front of the tails. On a container it lies along the wall behind them, or beside the bow on the
 // ceramic vase, whose tails lie on the wall themselves.
@@ -448,7 +502,8 @@ export function tag(d, m = mount(d)) {
   if (!sides[d.wrap])
     return { position: [0.012, m.y - 0.075, m.front + 0.066], lean: 0.45, turn: 0.1 }
   const x = d.wrap === 10 ? 0.057 : 0.012,
-    y = m.y - 0.096
+    // The loops hang lowest on the narrow glass vase, which leaves room further down.
+    y = m.y - (d.wrap === 11 ? 0.12 : 0.096)
   const wall = (h) => side(d.wrap, h) * m.width,
     lean = Math.atan((wall(y) - wall(y + CARD.tall)) / CARD.tall)
   let away = 0
@@ -464,5 +519,8 @@ export function tag(d, m = mount(d)) {
     position: [x, y, away * Math.cos(turn) - along * Math.sin(turn)],
     lean,
     turn,
+    under: d.ribbon
+      ? [covered[d.wrap][0], thinTie.includes(d.ribbon) ? 0 : covered[d.wrap][1]]
+      : [0, 0],
   }
 }
