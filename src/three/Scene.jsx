@@ -457,6 +457,9 @@ function Stage({
           ref={orbit}
           enableRotate={!manual}
           enablePan={false}
+          // Only the builder zooms with the wheel, because its page does not scroll. Everywhere else
+          // the wheel belongs to the page. Pinching works on every touch screen.
+          enableZoom={!!onPick || matchMedia('(pointer: coarse)').matches}
           minDistance={0.17}
           maxDistance={distance * 2.4}
           enableDamping

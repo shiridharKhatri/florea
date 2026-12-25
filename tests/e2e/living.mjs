@@ -29,6 +29,26 @@ const brush = async () => {
   await page.mouse.move(r.x + r.width * 0.75, y, { steps: 12 })
   await pause(60)
 }
+// One turn of the wheel with the pointer on a 3D view. The page has to glide the whole way: a view
+// that keeps the wheel stops the page, and one that turns the smoothing off makes it jump.
+const glide = async (target) => {
+  const r = await page.locator(target + ' .preview.ready canvas').boundingBox()
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2)
+  await pause(900)
+  const from = await page.evaluate(() => {
+    window.trail = [scrollY]
+    const note = () => (trail.push(scrollY), requestAnimationFrame(note))
+    requestAnimationFrame(note)
+    return scrollY
+  })
+  await page.mouse.wheel(0, 240)
+  await pause(1300)
+  const trail = await page.evaluate(() => window.trail),
+    jump = Math.max(...trail.slice(1).map((y, i) => y - trail[i]))
+  assert.ok(Math.abs(trail.at(-1) - from - 240) < 3, target + ' keeps the wheel from the page')
+  assert.ok(jump < 130, target + ' makes the page jump ' + jump + ' pixels')
+  return Math.round(jump)
+}
 try {
   await goto('/')
   const first = await show('.assemble', 16000)
@@ -42,6 +62,12 @@ try {
   assert.equal(await page.locator('.retry').count(), 0)
   assert.equal(await page.locator('.macroStory .loading').count(), 0)
   console.log('First 3D section after', first, 'ms, return visits after', later.join(', '), 'ms')
+  const steps = [await glide('.macroStory')]
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await page.getByText('View in 3D').click()
+  await page.locator('.portrait .preview.ready canvas').waitFor({ timeout: 16000 })
+  steps.push(await glide('.portrait'))
+  console.log('Wheel over 3D glides, largest step', steps.join(' and '), 'pixels')
   await goto('/bouquets/quiet-devotion/')
   await page.getByText('3D preview').click()
   await page.locator('.preview.ready canvas').waitFor({ timeout: 16000 })

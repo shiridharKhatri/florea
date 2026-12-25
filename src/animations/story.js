@@ -19,9 +19,11 @@ export function start(root, assembly, macro, step) {
     if (!motion) return
     if (matchMedia('(pointer:fine)').matches) {
       lenis = new Lenis({
-        lerp: 0.16,
+        lerp: 0.12,
         anchors: true,
-        prevent: (el) => el.tagName === 'CANVAS' || el.tagName === 'DIALOG',
+        // Never the 3D views. They pass under the pointer while the page moves, and the scroll would
+        // switch between smoothed and plain each time.
+        prevent: (el) => el.tagName === 'DIALOG',
       })
       tick = (t) => lenis.raf(t * 1000)
       lenis.on('scroll', ScrollTrigger.update)

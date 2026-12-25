@@ -58,3 +58,6 @@ src/components/Assembly.jsx pairs each scroll step with a working control: the s
 
 ## The greeting card
 src/engine/lettering.js sets the message as large as it fits, keeps chosen line breaks and stays clear of the bow where it covers the card. Model.jsx draws it on a mask over the front of the card, so typing redraws one small picture and leaves the bouquet alone. cardColor in a design is one of the six papers in options.js, and older designs without it get the first. Dark papers are written in cream.
+
+## Scrolling over 3D views
+The home page smooths the wheel everywhere, also over a canvas. A canvas that opts out makes the page switch between smoothed and plain scrolling as it passes under the pointer, which shows as jitter. Only the builder zooms with the wheel. Other pages use the zoom buttons, or a pinch on touch screens.
